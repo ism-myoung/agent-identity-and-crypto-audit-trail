@@ -45,6 +45,7 @@ export type SSEEventType =
   | 'agent_signed'
   | 'verify_start'
   | 'verify_result'
+  | 'tamper_detail'
   | 'supervisor_start'
   | 'supervisor_verdict'
   | 'pipeline_complete'

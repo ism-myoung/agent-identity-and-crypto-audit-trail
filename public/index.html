@@ -6,305 +6,179 @@
 <title>Agent Identity Audit — Cryptographic Pipeline Demo</title>
 <style>
   :root {
-    --bg:       #0d0f14;
-    --surface:  #161a24;
-    --border:   #252b3b;
-    --text:     #c9d1e0;
-    --muted:    #5a6480;
-    --green:    #3ddc97;
-    --red:      #f25a5a;
-    --yellow:   #f0c040;
-    --blue:     #4fa3e0;
-    --purple:   #9b72e8;
-    --mono:     'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+    --bg:      #0d0f14;
+    --surface: #161a24;
+    --border:  #252b3b;
+    --text:    #c9d1e0;
+    --muted:   #5a6480;
+    --green:   #3ddc97;
+    --red:     #f25a5a;
+    --yellow:  #f0c040;
+    --blue:    #4fa3e0;
+    --purple:  #9b72e8;
+    --mono:    'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    background: var(--bg);
-    color: var(--text);
-    font-family: var(--mono);
-    font-size: 13px;
-    line-height: 1.6;
-    min-height: 100vh;
-  }
+  body { background: var(--bg); color: var(--text); font-family: var(--mono); font-size: 13px; line-height: 1.6; min-height: 100vh; }
 
-  /* ── Header ─────────────────────────────────────────────────────────── */
+  /* ── Header ── */
   header {
     border-bottom: 1px solid var(--border);
-    padding: 18px 28px;
-    display: flex;
-    align-items: center;
-    gap: 24px;
-    flex-wrap: wrap;
+    padding: 16px 28px;
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
   }
-  header h1 {
-    font-size: 15px;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    color: #fff;
-  }
+  header h1 { font-size: 14px; font-weight: 600; letter-spacing: 0.04em; color: #fff; }
   header h1 span { color: var(--green); }
+  .hdr-note { font-size: 11px; color: var(--muted); }
+  .hdr-note a { color: var(--blue); text-decoration: none; }
+  .hdr-note a:hover { text-decoration: underline; }
   .btn {
-    padding: 7px 18px;
-    border: 1px solid var(--border);
-    background: var(--surface);
-    color: var(--text);
-    font-family: var(--mono);
-    font-size: 12px;
-    cursor: pointer;
-    border-radius: 4px;
-    transition: background 0.15s, border-color 0.15s;
+    padding: 6px 16px; border: 1px solid var(--border); background: var(--surface);
+    color: var(--text); font-family: var(--mono); font-size: 12px; cursor: pointer; border-radius: 4px;
+    transition: background .15s, border-color .15s;
   }
   .btn:hover { background: #1e2436; border-color: var(--blue); }
-  .btn.run  { border-color: var(--green); color: var(--green); }
+  .btn.run    { border-color: var(--green); color: var(--green); }
   .btn.run:hover { background: #0e2a1e; }
   .btn.tamper { border-color: var(--red); color: var(--red); }
   .btn.tamper:hover { background: #2a0e0e; }
   .btn:disabled { opacity: 0.35; cursor: not-allowed; }
-  #status-badge {
-    font-size: 11px;
-    padding: 3px 10px;
-    border-radius: 3px;
-    border: 1px solid var(--muted);
-    color: var(--muted);
-  }
+  #status-badge { font-size: 11px; padding: 3px 10px; border-radius: 3px; border: 1px solid var(--muted); color: var(--muted); }
   #status-badge.running { border-color: var(--yellow); color: var(--yellow); }
-  #status-badge.done    { border-color: var(--green);  color: var(--green);  }
-  #status-badge.error   { border-color: var(--red);    color: var(--red);    }
+  #status-badge.done    { border-color: var(--green);  color: var(--green); }
+  #status-badge.error   { border-color: var(--red);    color: var(--red); }
 
-  /* ── Main layout ─────────────────────────────────────────────────────── */
-  main {
-    display: grid;
-    grid-template-rows: auto 1fr;
-    padding: 24px 28px;
-    gap: 24px;
-    max-width: 1400px;
-    margin: 0 auto;
-  }
+  /* ── Layout ── */
+  main { display: flex; flex-direction: column; padding: 20px 28px; gap: 20px; max-width: 1440px; margin: 0 auto; }
 
-  /* ── Pipeline row ────────────────────────────────────────────────────── */
-  #pipeline {
-    display: flex;
-    align-items: flex-start;
-    gap: 0;
+  /* ── What's real callout ── */
+  #reality-note {
+    border: 1px solid var(--border); background: var(--surface); border-radius: 6px;
+    padding: 12px 16px; font-size: 11px; color: var(--muted);
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px 24px;
   }
+  #reality-note .rn-title { grid-column: 1/-1; color: var(--text); font-size: 11px; margin-bottom: 2px; letter-spacing: 0.06em; text-transform: uppercase; }
+  .rn-real { color: var(--green); }
+  .rn-fake { color: var(--yellow); }
+
+  /* ── Pipeline row ── */
+  #pipeline { display: flex; align-items: flex-start; gap: 0; }
 
   .agent-card {
-    flex: 1;
-    min-width: 0;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 16px;
-    position: relative;
-    opacity: 0.4;
-    transition: opacity 0.3s, border-color 0.3s;
+    flex: 1; min-width: 0;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
+    padding: 14px; opacity: 0.45; transition: opacity .25s, border-color .25s;
   }
-  .agent-card.active  { opacity: 1; border-color: var(--blue); }
-  .agent-card.signed  { opacity: 1; border-color: var(--green); }
-  .agent-card.failed  { opacity: 1; border-color: var(--red); }
+  .agent-card.active { opacity: 1; border-color: var(--blue); }
+  .agent-card.signed { opacity: 1; border-color: var(--green); }
+  .agent-card.failed { opacity: 1; border-color: var(--red); }
 
-  .card-header {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 12px;
-  }
-  .agent-id {
-    font-size: 10px;
-    color: var(--muted);
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-  }
-  .agent-name {
-    font-size: 14px;
-    font-weight: 600;
-    color: #fff;
-  }
+  .card-header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .agent-meta .agent-id { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .1em; }
+  .agent-meta .agent-name { font-size: 14px; font-weight: 600; color: #fff; }
   .card-badge {
-    margin-left: auto;
-    font-size: 10px;
-    padding: 2px 8px;
-    border-radius: 3px;
-    background: transparent;
-    border: 1px solid var(--muted);
-    color: var(--muted);
+    margin-left: auto; font-size: 10px; padding: 2px 8px;
+    border-radius: 3px; border: 1px solid var(--muted); color: var(--muted);
   }
-  .card-badge.running { border-color: var(--yellow); color: var(--yellow); }
-  .card-badge.signed  { border-color: var(--green);  color: var(--green);  }
-  .card-badge.failed  { border-color: var(--red);    color: var(--red);    }
-  .card-badge.ok      { border-color: var(--green);  color: var(--green);  }
+  .card-badge.running  { border-color: var(--yellow); color: var(--yellow); }
+  .card-badge.signed   { border-color: var(--green);  color: var(--green); }
+  .card-badge.failed   { border-color: var(--red);    color: var(--red); }
 
-  .field { margin-bottom: 10px; }
-  .field-label {
-    font-size: 10px;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--muted);
-    margin-bottom: 3px;
-  }
-  .field-value {
-    font-size: 11px;
-    color: var(--text);
-    word-break: break-all;
-  }
-  .field-value.hash { color: var(--purple); }
-  .field-value.sig  { color: var(--blue); }
+  .crypto-field { margin-bottom: 8px; }
+  .cf-label { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 2px; }
+  .cf-value { font-size: 11px; word-break: break-all; }
+  .cf-value.hash { color: var(--purple); }
+  .cf-value.sig  { color: var(--blue); }
 
-  .verify-bar {
-    margin-top: 10px;
-    padding: 8px 10px;
-    border-radius: 4px;
-    font-size: 11px;
-    display: none;
-  }
+  .verify-bar { margin-top: 8px; padding: 7px 10px; border-radius: 4px; font-size: 11px; display: none; }
   .verify-bar.passed { background: #0e2a1e; color: var(--green); display: block; }
   .verify-bar.failed { background: #2a0e0e; color: var(--red);   display: block; }
 
-  .output-section {
-    margin-top: 12px;
-    display: none;
-  }
+  /* ── Agent output section ── */
+  .output-section { margin-top: 10px; display: none; }
   .output-section.visible { display: block; }
-  .output-toggle {
-    background: none;
-    border: none;
-    color: var(--blue);
-    font-family: var(--mono);
-    font-size: 11px;
-    cursor: pointer;
-    padding: 0;
-    margin-bottom: 6px;
-  }
+  .output-toggle { background: none; border: none; color: var(--blue); font-family: var(--mono); font-size: 11px; cursor: pointer; padding: 0 0 6px 0; display: block; }
   .output-toggle:hover { color: #7fc4f8; }
-  .output-body {
-    background: #0b0d12;
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    padding: 10px;
-    font-size: 11px;
-    max-height: 220px;
-    overflow-y: auto;
-    display: none;
-  }
+  .output-body { background: #0b0d12; border: 1px solid var(--border); border-radius: 4px; padding: 10px 12px; font-size: 11px; max-height: 240px; overflow-y: auto; display: none; }
   .output-body.expanded { display: block; }
 
-  .supervisor-badge {
-    margin-top: 10px;
-    padding: 8px 10px;
-    border-radius: 4px;
-    font-size: 11px;
-    display: none;
-  }
+  /* Structured output rendering */
+  .out-section-label { font-size: 9px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin-top: 10px; margin-bottom: 4px; }
+  .out-section-label:first-child { margin-top: 0; }
+  .out-prose { color: var(--text); line-height: 1.6; }
+  .out-bullet { color: var(--text); padding-left: 12px; margin-bottom: 2px; }
+  .out-bullet::before { content: '›  '; color: var(--green); }
+  .out-rec { border: 1px solid var(--border); border-radius: 3px; padding: 7px 9px; margin-bottom: 6px; }
+  .out-rec-title { font-weight: 600; color: #fff; }
+  .out-rec-rationale { color: var(--muted); margin-top: 2px; font-size: 10px; }
+  .priority-high   { color: var(--red); font-size: 9px; text-transform: uppercase; margin-left: 6px; }
+  .priority-medium { color: var(--yellow); font-size: 9px; text-transform: uppercase; margin-left: 6px; }
+  .priority-low    { color: var(--muted); font-size: 9px; text-transform: uppercase; margin-left: 6px; }
+
+  /* Supervisor badge */
+  .supervisor-badge { margin-top: 8px; padding: 7px 10px; border-radius: 4px; font-size: 11px; line-height: 1.5; display: none; }
   .supervisor-badge.consistent { background: #0b1f15; color: var(--green); display: block; }
   .supervisor-badge.suspicious { background: #1f1a0b; color: var(--yellow); display: block; }
   .supervisor-badge.anomalous  { background: #2a0e0e; color: var(--red);   display: block; }
+  .supervisor-label { font-size: 9px; text-transform: uppercase; letter-spacing: .1em; opacity: .7; margin-bottom: 3px; }
 
-  /* ── Connector arrows ────────────────────────────────────────────────── */
+  /* ── Connectors ── */
   .connector {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    width: 60px;
-    flex-shrink: 0;
-    padding-top: 32px;
-    gap: 4px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    width: 56px; flex-shrink: 0; padding-top: 36px; gap: 4px;
   }
-  .arrow-line {
-    width: 40px;
-    height: 1px;
-    background: var(--border);
-    position: relative;
-  }
-  .arrow-line::after {
-    content: '▶';
-    position: absolute;
-    right: -8px;
-    top: -7px;
-    font-size: 10px;
-    color: var(--muted);
-  }
-  .connector-label {
-    font-size: 9px;
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    color: var(--muted);
-    text-align: center;
-  }
+  .arrow-line { width: 36px; height: 1px; background: var(--border); position: relative; }
+  .arrow-line::after { content: '▶'; position: absolute; right: -9px; top: -7px; font-size: 10px; color: var(--muted); }
+  .connector-label { font-size: 9px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); text-align: center; }
   .connector.verified .arrow-line { background: var(--green); }
   .connector.verified .arrow-line::after { color: var(--green); }
   .connector.verified .connector-label { color: var(--green); }
-  .connector.failed .arrow-line { background: var(--red); }
-  .connector.failed .arrow-line::after { color: var(--red); }
-  .connector.failed .connector-label { color: var(--red); }
+  .connector.failed   .arrow-line { background: var(--red); }
+  .connector.failed   .arrow-line::after { color: var(--red); }
+  .connector.failed   .connector-label { color: var(--red); }
 
-  /* ── Final output panel ──────────────────────────────────────────────── */
+  /* ── Tamper diff panel ── */
+  #tamper-panel {
+    border: 1px solid var(--red); background: #130808; border-radius: 6px;
+    padding: 16px 20px; display: none;
+  }
+  #tamper-panel.visible { display: block; }
+  #tamper-panel h3 { color: var(--red); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 14px; }
+  .diff-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+  .diff-col-header { font-size: 10px; text-transform: uppercase; letter-spacing: .1em; margin-bottom: 8px; }
+  .diff-col-header.signed   { color: var(--green); }
+  .diff-col-header.received { color: var(--red); }
+  .diff-change { margin-bottom: 10px; }
+  .diff-field { font-size: 10px; color: var(--muted); margin-bottom: 3px; }
+  .diff-val {
+    background: #0b0d12; border-radius: 3px; padding: 6px 9px;
+    font-size: 11px; line-height: 1.5; word-break: break-word;
+  }
+  .diff-val.original { border-left: 2px solid var(--green); color: var(--text); }
+  .diff-val.tampered { border-left: 2px solid var(--red); color: var(--red); }
+  .diff-why { font-size: 11px; color: var(--muted); line-height: 1.6; border-top: 1px solid #2a1010; padding-top: 12px; }
+  .diff-why strong { color: var(--text); }
+
+  /* ── Final output ── */
   #final-panel {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 20px;
-    display: none;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
+    padding: 20px; display: none;
   }
   #final-panel.visible { display: block; }
-  #final-panel h2 {
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--green);
-    margin-bottom: 14px;
-    letter-spacing: 0.04em;
-  }
-  #final-report { white-space: pre-wrap; font-size: 12px; line-height: 1.7; }
-  #final-report .report-title { color: #fff; font-weight: 600; font-size: 14px; margin-bottom: 10px; }
-  #final-report .report-section { color: var(--muted); text-transform: uppercase; font-size: 10px; letter-spacing: 0.1em; margin-top: 14px; margin-bottom: 4px; }
-  #final-report .report-item { color: var(--text); padding-left: 12px; }
-  #final-report .report-item::before { content: '›  '; color: var(--green); }
-  #final-report .report-summary { color: var(--text); }
+  #final-panel h2 { font-size: 12px; font-weight: 600; color: var(--green); margin-bottom: 14px; letter-spacing: .06em; text-transform: uppercase; }
+  .report-title { color: #fff; font-weight: 600; font-size: 15px; margin-bottom: 12px; }
+  .report-section { color: var(--muted); text-transform: uppercase; font-size: 10px; letter-spacing: .1em; margin-top: 14px; margin-bottom: 5px; }
+  .report-item { color: var(--text); padding-left: 12px; margin-bottom: 3px; }
+  .report-item::before { content: '›  '; color: var(--green); }
+  .report-prose { color: var(--text); line-height: 1.7; }
 
-  /* ── Event log ───────────────────────────────────────────────────────── */
-  #log-panel {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    display: flex;
-    flex-direction: column;
-    max-height: 280px;
-    overflow: hidden;
-  }
-  #log-header {
-    padding: 10px 14px;
-    border-bottom: 1px solid var(--border);
-    font-size: 10px;
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    color: var(--muted);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-  #log-clear {
-    background: none;
-    border: none;
-    color: var(--muted);
-    font-family: var(--mono);
-    font-size: 10px;
-    cursor: pointer;
-  }
+  /* ── Event log ── */
+  #log-panel { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; display: flex; flex-direction: column; max-height: 220px; overflow: hidden; }
+  #log-header { padding: 8px 14px; border-bottom: 1px solid var(--border); font-size: 10px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
+  #log-clear { background: none; border: none; color: var(--muted); font-family: var(--mono); font-size: 10px; cursor: pointer; }
   #log-clear:hover { color: var(--text); }
-  #log-body {
-    overflow-y: auto;
-    flex: 1;
-    padding: 6px 0;
-  }
-  .log-line {
-    display: grid;
-    grid-template-columns: 68px 90px 1fr;
-    gap: 8px;
-    padding: 3px 14px;
-    font-size: 11px;
-    border-bottom: 1px solid transparent;
-  }
+  #log-body { overflow-y: auto; flex: 1; padding: 4px 0; }
+  .log-line { display: grid; grid-template-columns: 72px 96px 1fr; gap: 8px; padding: 2px 14px; font-size: 11px; }
   .log-line:hover { background: #1a1e2c; }
   .log-ts   { color: var(--muted); }
   .log-tag  { color: var(--blue); }
@@ -320,31 +194,43 @@
 
 <header>
   <h1>Agent Identity <span>&amp;</span> Crypto Audit Trail</h1>
-  <button class="btn run" id="btn-run">Run Pipeline</button>
+  <button class="btn run"    id="btn-run">Run Pipeline</button>
   <button class="btn tamper" id="btn-tamper">Tamper + Run</button>
   <span id="status-badge">idle</span>
+  <span class="hdr-note">Ed25519 · SHA-256 · Node <code>crypto</code> · GitHub Models</span>
 </header>
 
 <main>
-  <!-- Pipeline visualization -->
+
+  <!-- What's real / what's simulated -->
+  <div id="reality-note">
+    <div class="rn-title">What's real in this demo</div>
+    <div><span class="rn-real">✓ Real:</span> Ed25519 keypairs generated fresh each run (Node <code>crypto.generateKeyPairSync</code>)</div>
+    <div><span class="rn-real">✓ Real:</span> Signatures verified with <code>crypto.verify()</code> — failing on tampered payloads is a genuine crypto failure, not a check in our code</div>
+    <div><span class="rn-real">✓ Real:</span> SHA-256 instruction hashes bind each agent's output to its exact system prompt</div>
+    <div><span class="rn-real">✓ Real:</span> Trust store checks public key + instruction hash before each agent acts</div>
+    <div><span class="rn-fake">~ Simulated:</span> The tamper is injected by our own code — in production this would be a prompt injection, MITM, or compromised message queue</div>
+    <div><span class="rn-fake">~ Simulated:</span> Keys live in the same process as the agents — a real deployment needs HSMs or a separate signing service</div>
+  </div>
+
+  <!-- Pipeline -->
   <div id="pipeline">
 
-    <!-- Researcher -->
     <div class="agent-card" id="card-researcher">
       <div class="card-header">
-        <div>
+        <div class="agent-meta">
           <div class="agent-id">Agent A · Step 1</div>
           <div class="agent-name">Researcher</div>
         </div>
         <span class="card-badge" id="badge-researcher">waiting</span>
       </div>
-      <div class="field">
-        <div class="field-label">Instruction Hash (sha256)</div>
-        <div class="field-value hash" id="hash-researcher">—</div>
+      <div class="crypto-field">
+        <div class="cf-label">Instruction Hash</div>
+        <div class="cf-value hash" id="hash-researcher">—</div>
       </div>
-      <div class="field">
-        <div class="field-label">Ed25519 Signature</div>
-        <div class="field-value sig" id="sig-researcher">—</div>
+      <div class="crypto-field">
+        <div class="cf-label">Ed25519 Signature</div>
+        <div class="cf-value sig" id="sig-researcher">—</div>
       </div>
       <div class="output-section" id="out-section-researcher">
         <button class="output-toggle" onclick="toggleOutput('researcher')">▶ show output</button>
@@ -353,29 +239,27 @@
       <div class="supervisor-badge" id="super-researcher"></div>
     </div>
 
-    <!-- Connector A→B -->
     <div class="connector" id="conn-ab">
       <div class="arrow-line"></div>
       <div class="connector-label">verify</div>
     </div>
 
-    <!-- Synthesizer -->
     <div class="agent-card" id="card-synthesizer">
       <div class="card-header">
-        <div>
+        <div class="agent-meta">
           <div class="agent-id">Agent B · Step 2</div>
           <div class="agent-name">Synthesizer</div>
         </div>
         <span class="card-badge" id="badge-synthesizer">waiting</span>
       </div>
       <div class="verify-bar" id="verify-synthesizer"></div>
-      <div class="field">
-        <div class="field-label">Instruction Hash (sha256)</div>
-        <div class="field-value hash" id="hash-synthesizer">—</div>
+      <div class="crypto-field">
+        <div class="cf-label">Instruction Hash</div>
+        <div class="cf-value hash" id="hash-synthesizer">—</div>
       </div>
-      <div class="field">
-        <div class="field-label">Ed25519 Signature</div>
-        <div class="field-value sig" id="sig-synthesizer">—</div>
+      <div class="crypto-field">
+        <div class="cf-label">Ed25519 Signature</div>
+        <div class="cf-value sig" id="sig-synthesizer">—</div>
       </div>
       <div class="output-section" id="out-section-synthesizer">
         <button class="output-toggle" onclick="toggleOutput('synthesizer')">▶ show output</button>
@@ -384,29 +268,27 @@
       <div class="supervisor-badge" id="super-synthesizer"></div>
     </div>
 
-    <!-- Connector B→C -->
     <div class="connector" id="conn-bc">
       <div class="arrow-line"></div>
       <div class="connector-label">verify</div>
     </div>
 
-    <!-- Reporter -->
     <div class="agent-card" id="card-reporter">
       <div class="card-header">
-        <div>
+        <div class="agent-meta">
           <div class="agent-id">Agent C · Step 3</div>
           <div class="agent-name">Reporter</div>
         </div>
         <span class="card-badge" id="badge-reporter">waiting</span>
       </div>
       <div class="verify-bar" id="verify-reporter"></div>
-      <div class="field">
-        <div class="field-label">Instruction Hash (sha256)</div>
-        <div class="field-value hash" id="hash-reporter">—</div>
+      <div class="crypto-field">
+        <div class="cf-label">Instruction Hash</div>
+        <div class="cf-value hash" id="hash-reporter">—</div>
       </div>
-      <div class="field">
-        <div class="field-label">Ed25519 Signature</div>
-        <div class="field-value sig" id="sig-reporter">—</div>
+      <div class="crypto-field">
+        <div class="cf-label">Ed25519 Signature</div>
+        <div class="cf-value sig" id="sig-reporter">—</div>
       </div>
       <div class="output-section" id="out-section-reporter">
         <button class="output-toggle" onclick="toggleOutput('reporter')">▶ show output</button>
@@ -416,9 +298,16 @@
     </div>
   </div>
 
+  <!-- Tamper diff panel (tamper mode only) -->
+  <div id="tamper-panel">
+    <h3>✗ Payload tampered in transit — signature mismatch incoming</h3>
+    <div class="diff-grid" id="diff-grid"></div>
+    <div class="diff-why" id="diff-why"></div>
+  </div>
+
   <!-- Final output -->
   <div id="final-panel">
-    <h2>✓ Pipeline Complete — Final Report</h2>
+    <h2>✓ Pipeline complete — final report</h2>
     <div id="final-report"></div>
   </div>
 
@@ -430,78 +319,71 @@
     </div>
     <div id="log-body"></div>
   </div>
+
 </main>
 
 <script>
 const $ = id => document.getElementById(id);
 
-// ── State ─────────────────────────────────────────────────────────────────
 let running = false;
-let outputOpen = {};
+let outputExpanded = {};
 
-// ── Helpers ───────────────────────────────────────────────────────────────
+// ── Utilities ─────────────────────────────────────────────────────────────
 function ts() {
   const d = new Date();
-  return d.toTimeString().substring(0, 8) + '.' + String(d.getMilliseconds()).padStart(3, '0');
+  return d.toTimeString().slice(0,8) + '.' + String(d.getMilliseconds()).padStart(3,'0');
 }
-
-function addLog(tag, msg, cls = '') {
+function addLog(tag, msg, cls='') {
   const body = $('log-body');
   const line = document.createElement('div');
-  line.className = 'log-line' + (cls ? ' ' + cls : '');
-  line.innerHTML =
-    `<span class="log-ts">${ts()}</span>` +
-    `<span class="log-tag">[${tag}]</span>` +
-    `<span class="log-msg">${escHtml(msg)}</span>`;
+  line.className = 'log-line' + (cls ? ' '+cls : '');
+  line.innerHTML = `<span class="log-ts">${ts()}</span><span class="log-tag">[${tag}]</span><span class="log-msg">${esc(msg)}</span>`;
   body.appendChild(line);
   body.scrollTop = body.scrollHeight;
 }
-
 function clearLog() { $('log-body').innerHTML = ''; }
-
-function escHtml(s) {
-  return String(s)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 }
-
 function setStatus(text, cls) {
   const el = $('status-badge');
   el.textContent = text;
   el.className = cls || '';
 }
 
+// ── Reset ─────────────────────────────────────────────────────────────────
 function resetCards() {
-  for (const id of ['researcher', 'synthesizer', 'reporter']) {
+  for (const id of ['researcher','synthesizer','reporter']) {
     $(`card-${id}`).className = 'agent-card';
-    $(`badge-${id}`).className = 'card-badge';
-    $(`badge-${id}`).textContent = 'waiting';
+    const b = $(`badge-${id}`);
+    b.className = 'card-badge'; b.textContent = 'waiting';
     $(`hash-${id}`).textContent = '—';
-    $(`sig-${id}`).textContent = '—';
+    $(`sig-${id}`).textContent  = '—';
     $(`out-section-${id}`).classList.remove('visible');
-    $(`out-body-${id}`).classList.remove('expanded');
-    $(`out-body-${id}`).innerHTML = '';
-    $(`super-${id}`).className = 'supervisor-badge';
-    $(`super-${id}`).textContent = '';
-    if ($(`verify-${id}`)) {
-      $(`verify-${id}`).className = 'verify-bar';
-      $(`verify-${id}`).textContent = '';
-    }
+    const body = $(`out-body-${id}`);
+    body.classList.remove('expanded');
+    body.innerHTML = '';
+    const vb = $(`verify-${id}`);
+    if (vb) { vb.className = 'verify-bar'; vb.textContent = ''; }
+    const sb = $(`super-${id}`);
+    sb.className = 'supervisor-badge'; sb.innerHTML = '';
   }
-  for (const id of ['conn-ab', 'conn-bc']) {
-    $(`${id}`).className = 'connector';
-  }
+  $('conn-ab').className = 'connector';
+  $('conn-bc').className = 'connector';
+  $('tamper-panel').classList.remove('visible');
+  $('diff-grid').innerHTML = '';
+  $('diff-why').innerHTML = '';
   $('final-panel').classList.remove('visible');
   $('final-report').innerHTML = '';
-  outputOpen = {};
+  outputExpanded = {};
 }
 
+// ── Output toggle ─────────────────────────────────────────────────────────
 function toggleOutput(agentId) {
   const body = $(`out-body-${agentId}`);
-  const btn = body.previousElementSibling;
-  outputOpen[agentId] = !outputOpen[agentId];
-  if (outputOpen[agentId]) {
+  const btn  = body.previousElementSibling;
+  outputExpanded[agentId] = !outputExpanded[agentId];
+  if (outputExpanded[agentId]) {
     body.classList.add('expanded');
     btn.textContent = '▼ hide output';
   } else {
@@ -510,179 +392,227 @@ function toggleOutput(agentId) {
   }
 }
 
+// ── Structured output renderers ───────────────────────────────────────────
+function renderResearcher(el, out) {
+  el.innerHTML = '';
+  add(el, 'div', 'out-section-label', 'Summary');
+  add(el, 'div', 'out-prose', out.summary);
+
+  add(el, 'div', 'out-section-label', 'Key Open Problems');
+  for (const p of (out.key_problems || [])) add(el, 'div', 'out-bullet', p);
+
+  add(el, 'div', 'out-section-label', 'Key Concepts');
+  for (const c of (out.key_concepts || [])) add(el, 'div', 'out-bullet', c);
+}
+
+function renderSynthesizer(el, out) {
+  el.innerHTML = '';
+  add(el, 'div', 'out-section-label', 'Recommendations');
+  for (const r of (out.recommendations || [])) {
+    const rec = document.createElement('div');
+    rec.className = 'out-rec';
+    const pCls = `priority-${r.priority || 'low'}`;
+    rec.innerHTML =
+      `<div class="out-rec-title">${esc(r.title)}<span class="${pCls}">${esc(r.priority)}</span></div>` +
+      `<div class="out-rec-rationale">${esc(r.rationale)}</div>`;
+    el.appendChild(rec);
+  }
+  add(el, 'div', 'out-section-label', 'Threat Model Gaps');
+  for (const g of (out.threat_model_gaps || [])) add(el, 'div', 'out-bullet', g);
+}
+
+function renderReporter(el, out) {
+  el.innerHTML = '';
+  add(el, 'div', 'out-section-label', 'Title');
+  add(el, 'div', 'out-prose', out.title);
+  add(el, 'div', 'out-section-label', 'Executive Summary');
+  add(el, 'div', 'out-prose', out.executive_summary);
+  add(el, 'div', 'out-section-label', 'Critical Actions');
+  for (const a of (out.critical_actions || [])) add(el, 'div', 'out-bullet', a);
+  add(el, 'div', 'out-section-label', 'Open Risks');
+  for (const r of (out.open_risks || [])) add(el, 'div', 'out-bullet', r);
+}
+
+function add(parent, tag, cls, text) {
+  const el = document.createElement(tag);
+  el.className = cls;
+  el.textContent = text;
+  parent.appendChild(el);
+  return el;
+}
+
+const renderers = {
+  researcher:  renderResearcher,
+  synthesizer: renderSynthesizer,
+  reporter:    renderReporter,
+};
+
 function renderOutput(agentId, output) {
   const body = $(`out-body-${agentId}`);
-  body.textContent = JSON.stringify(output, null, 2);
+  const renderer = renderers[agentId];
+  if (renderer) renderer(body, output);
   $(`out-section-${agentId}`).classList.add('visible');
 }
 
-function renderFinalReport(output) {
+// ── Final report ──────────────────────────────────────────────────────────
+function renderFinalReport(out) {
   const el = $('final-report');
   el.innerHTML = '';
-
-  const title = document.createElement('div');
-  title.className = 'report-title';
-  title.textContent = output.title || 'Report';
-  el.appendChild(title);
-
-  if (output.executive_summary) {
-    const sec = document.createElement('div');
-    sec.className = 'report-section';
-    sec.textContent = 'Executive Summary';
-    el.appendChild(sec);
-    const p = document.createElement('div');
-    p.className = 'report-summary';
-    p.textContent = output.executive_summary;
-    el.appendChild(p);
+  add(el, 'div', 'report-title', out.title || 'Report');
+  add(el, 'div', 'report-section', 'Executive Summary');
+  add(el, 'div', 'report-prose', out.executive_summary || '');
+  if (out.critical_actions?.length) {
+    add(el, 'div', 'report-section', 'Critical Actions');
+    for (const a of out.critical_actions) add(el, 'div', 'report-item', a);
   }
-
-  if (output.critical_actions?.length) {
-    const sec = document.createElement('div');
-    sec.className = 'report-section';
-    sec.textContent = 'Critical Actions';
-    el.appendChild(sec);
-    for (const action of output.critical_actions) {
-      const item = document.createElement('div');
-      item.className = 'report-item';
-      item.textContent = action;
-      el.appendChild(item);
-    }
+  if (out.open_risks?.length) {
+    add(el, 'div', 'report-section', 'Open Risks');
+    for (const r of out.open_risks) add(el, 'div', 'report-item', r);
   }
-
-  if (output.open_risks?.length) {
-    const sec = document.createElement('div');
-    sec.className = 'report-section';
-    sec.textContent = 'Open Risks';
-    el.appendChild(sec);
-    for (const risk of output.open_risks) {
-      const item = document.createElement('div');
-      item.className = 'report-item';
-      item.textContent = risk;
-      el.appendChild(item);
-    }
-  }
-
   $('final-panel').classList.add('visible');
 }
 
-// ── SSE event handlers ────────────────────────────────────────────────────
+// ── Tamper diff panel ─────────────────────────────────────────────────────
+function renderTamperDetail(data) {
+  $('tamper-panel').classList.add('visible');
+  const grid = $('diff-grid');
+  grid.innerHTML = '';
+
+  // Column headers
+  const hSigned = document.createElement('div');
+  hSigned.className = 'diff-col-header signed';
+  hSigned.textContent = 'What Researcher signed';
+  const hReceived = document.createElement('div');
+  hReceived.className = 'diff-col-header received';
+  hReceived.textContent = 'What Synthesizer received';
+  grid.appendChild(hSigned);
+  grid.appendChild(hReceived);
+
+  for (const change of (data.changes || [])) {
+    const labelOrig = document.createElement('div');
+    labelOrig.className = 'diff-change';
+    labelOrig.innerHTML =
+      `<div class="diff-field">${esc(change.field)}</div>` +
+      `<div class="diff-val original">${esc(change.signed)}</div>`;
+
+    const labelTamp = document.createElement('div');
+    labelTamp.className = 'diff-change';
+    labelTamp.innerHTML =
+      `<div class="diff-field">${esc(change.field)}</div>` +
+      `<div class="diff-val tampered">${esc(change.received)}</div>`;
+
+    grid.appendChild(labelOrig);
+    grid.appendChild(labelTamp);
+  }
+
+  const why = $('diff-why');
+  why.innerHTML =
+    `<strong>Why verification will fail:</strong><br>` +
+    esc(data.explanation || '');
+}
+
+// ── SSE event handler ─────────────────────────────────────────────────────
 function handleEvent(event) {
   const { type, data } = event;
 
   switch (type) {
-    case 'pipeline_start': {
-      const mode = data.tamperMode ? ' [TAMPER MODE]' : '';
-      addLog('pipeline', `started${mode}`, data.tamperMode ? 'error' : '');
+    case 'pipeline_start':
+      addLog('pipeline', data.tamperMode ? 'started [TAMPER MODE]' : 'started', data.tamperMode ? 'error' : '');
       setStatus('running', 'running');
       break;
-    }
 
-    case 'agent_start': {
-      const card = $(`card-${data.agentId}`);
-      const badge = $(`badge-${data.agentId}`);
-      card.classList.add('active');
-      badge.className = 'card-badge running';
-      badge.textContent = 'running';
+    case 'agent_start':
+      $(`card-${data.agentId}`).classList.add('active');
+      const b = $(`badge-${data.agentId}`);
+      b.className = 'card-badge running'; b.textContent = 'running';
       addLog(data.agentId, `started (step ${data.step})`);
       break;
-    }
 
-    case 'agent_llm_call': {
+    case 'agent_llm_call':
       addLog(data.agentId, `LLM call → ${data.model}`);
       break;
-    }
 
-    case 'agent_output': {
-      addLog(data.agentId, 'output produced', 'ok');
+    case 'agent_output':
+      addLog(data.agentId, 'output received', 'ok');
       renderOutput(data.agentId, data.output);
       break;
-    }
 
     case 'agent_signed': {
       const card = $(`card-${data.agentId}`);
+      card.classList.remove('active'); card.classList.add('signed');
       const badge = $(`badge-${data.agentId}`);
-      card.classList.remove('active');
-      card.classList.add('signed');
-      badge.className = 'card-badge signed';
-      badge.textContent = 'signed';
-      $(`hash-${data.agentId}`).textContent = data.instructionHash?.substring(0, 16) + '…' || '—';
-      $(`sig-${data.agentId}`).textContent = data.signaturePreview || '—';
-      addLog(data.agentId, `Ed25519 signed — hash ${data.instructionHash?.substring(0, 12)}…`, 'crypto');
+      badge.className = 'card-badge signed'; badge.textContent = 'signed';
+      $(`hash-${data.agentId}`).textContent = data.instructionHash?.slice(0,16) + '…' || '—';
+      $(`sig-${data.agentId}`).textContent  = data.signaturePreview || '—';
+      addLog(data.agentId, `Ed25519 signed`, 'crypto');
       break;
     }
 
-    case 'verify_start': {
-      addLog(data.verifierId, `verifying envelope from ${data.targetId}…`, 'crypto');
+    case 'tamper_detail':
+      renderTamperDetail(data);
+      addLog('ATTACK', 'payload modified in transit — signature not updated', 'error');
       break;
-    }
+
+    case 'verify_start':
+      addLog(data.verifierId, `verifying ${data.targetId} envelope…`, 'crypto');
+      break;
 
     case 'verify_result': {
       const conn = data.verifierId === 'synthesizer' ? 'conn-ab' : 'conn-bc';
-      const verifyEl = $(`verify-${data.verifierId}`);
+      const vb   = $(`verify-${data.verifierId}`);
       if (data.status === 'passed') {
-        $(`${conn}`).classList.add('verified');
-        if (verifyEl) {
-          verifyEl.className = 'verify-bar passed';
-          verifyEl.textContent = '✓ ' + data.reason;
-        }
-        addLog(data.verifierId, `✓ verify passed`, 'ok');
+        $(conn).classList.add('verified');
+        if (vb) { vb.className = 'verify-bar passed'; vb.textContent = '✓ ' + data.reason; }
+        addLog(data.verifierId, '✓ signature verified', 'ok');
       } else {
-        $(`${conn}`).classList.add('failed');
-        if (verifyEl) {
-          verifyEl.className = 'verify-bar failed';
-          verifyEl.textContent = '✗ ' + data.reason;
-        }
-        $(`card-${data.verifierId}`).classList.add('failed');
-        $(`card-${data.verifierId}`).classList.remove('active');
-        $(`badge-${data.verifierId}`).className = 'card-badge failed';
-        $(`badge-${data.verifierId}`).textContent = 'rejected';
-        addLog(data.verifierId, `✗ verify FAILED: ${data.reason}`, 'error');
+        $(conn).classList.add('failed');
+        if (vb) { vb.className = 'verify-bar failed'; vb.textContent = '✗ ' + data.reason; }
+        const card = $(`card-${data.verifierId}`);
+        card.classList.remove('active'); card.classList.add('failed');
+        const badge = $(`badge-${data.verifierId}`);
+        badge.className = 'card-badge failed'; badge.textContent = 'rejected';
+        addLog(data.verifierId, `✗ ${data.reason}`, 'error');
       }
       break;
     }
 
-    case 'supervisor_start': {
+    case 'supervisor_start':
       addLog('supervisor', `evaluating ${data.agentId}…`, 'super');
       break;
-    }
 
     case 'supervisor_verdict': {
       const el = $(`super-${data.agentId}`);
-      const icons = { consistent: '✓', suspicious: '⚠', anomalous: '✗' };
+      const icon = { consistent: '✓', suspicious: '⚠', anomalous: '✗' }[data.verdict] || '?';
       el.className = `supervisor-badge ${data.verdict}`;
-      el.textContent =
-        `${icons[data.verdict] || '?'} supervisor: ${data.verdict} (${data.confidence}%) — ${data.reasoning}`;
+      el.innerHTML =
+        `<div class="supervisor-label">Supervisor verdict</div>` +
+        `${icon} <strong>${data.verdict}</strong> (${data.confidence}% confidence)<br>` +
+        esc(data.reasoning);
       const cls = data.verdict === 'consistent' ? 'ok' : data.verdict === 'suspicious' ? 'warn' : 'error';
       addLog('supervisor', `${data.agentId}: ${data.verdict} (${data.confidence}%)`, cls);
-      if (data.flags?.length) {
-        for (const f of data.flags) addLog('supervisor', `  flag: ${f}`, cls);
-      }
+      for (const f of (data.flags || [])) addLog('supervisor', `  flag: ${f}`, cls);
       break;
     }
 
-    case 'pipeline_complete': {
+    case 'pipeline_complete':
       setStatus('done', 'done');
       addLog('pipeline', 'complete', 'ok');
       if (data.finalOutput) renderFinalReport(data.finalOutput);
       break;
-    }
 
     case 'pipeline_error': {
-      const stage = data.stage || 'unknown';
-      const msg = String(data.error || '');
       setStatus('error', 'error');
+      const stage = data.stage || 'unknown';
       if (stage !== 'tamper_injection') {
-        addLog('ERROR', `[${stage}] ${msg}`, 'error');
-      } else {
-        addLog('ATTACK', msg, 'error');
+        addLog('ERROR', `[${stage}] ${data.error}`, 'error');
       }
       break;
     }
   }
 }
 
-// ── Run pipeline ──────────────────────────────────────────────────────────
-function runPipeline(tamper) {
+// ── Run ───────────────────────────────────────────────────────────────────
+function run(tamper) {
   if (running) return;
   running = true;
   resetCards();
@@ -690,24 +620,19 @@ function runPipeline(tamper) {
   $('btn-tamper').disabled = true;
   setStatus('running', 'running');
 
-  const url = tamper ? '/run?tamper=true' : '/run';
-  const es = new EventSource(url);
-
-  es.onmessage = (e) => {
-    const event = JSON.parse(e.data);
-    if (event.type === 'stream_end') {
-      es.close();
-      running = false;
+  const es = new EventSource(tamper ? '/run?tamper=true' : '/run');
+  es.onmessage = e => {
+    const evt = JSON.parse(e.data);
+    if (evt.type === 'stream_end') {
+      es.close(); running = false;
       $('btn-run').disabled = false;
       $('btn-tamper').disabled = false;
       return;
     }
-    handleEvent(event);
+    handleEvent(evt);
   };
-
   es.onerror = () => {
-    es.close();
-    running = false;
+    es.close(); running = false;
     $('btn-run').disabled = false;
     $('btn-tamper').disabled = false;
     setStatus('error', 'error');
@@ -715,8 +640,8 @@ function runPipeline(tamper) {
   };
 }
 
-$('btn-run').addEventListener('click', () => runPipeline(false));
-$('btn-tamper').addEventListener('click', () => runPipeline(true));
+$('btn-run').addEventListener('click',    () => run(false));
+$('btn-tamper').addEventListener('click', () => run(true));
 
 addLog('system', 'ready — click "Run Pipeline" or "Tamper + Run"');
 </script>
