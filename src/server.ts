@@ -40,6 +40,6 @@ app.get('/run', (req, res) => {
 app.listen(PORT, () => {
   console.log(`\nAgent Identity Audit Demo`);
   console.log(`─────────────────────────`);
-  console.log(`Open: http://localhost:${PORT}`);
+  console.log(`Open: http://localhost:${PORT}/?lang=ja`);
   console.log(`\nPress Ctrl+C to stop.\n`);
 });
