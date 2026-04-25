@@ -100,17 +100,41 @@
   main { display: flex; flex-direction: column; padding: 20px 28px; gap: 20px; max-width: 1440px; margin: 0 auto; }
 
   /* ── Pipeline row ── */
-  #pipeline { display: flex; align-items: flex-start; gap: 0; }
+  #pipeline {
+    display: grid;
+    grid-template-columns: 1fr 52px 0px 0px 1fr 52px 1fr;
+    align-items: start;
+    transition: grid-template-columns 0.35s ease;
+  }
+  #pipeline.tampered {
+    grid-template-columns: 1fr 52px 160px 52px 1fr 52px 1fr;
+  }
+
+  /* Explicit column placement — keeps positions stable regardless of DOM insertion order */
+  #card-researcher  { grid-column: 1; }
+  #conn-ab          { grid-column: 2; }
+  #card-attacker    { grid-column: 3; }
+  #conn-tampered    { grid-column: 4; }
+  #card-synthesizer { grid-column: 5; }
+  #conn-bc          { grid-column: 6; }
+  #card-reporter    { grid-column: 7; }
 
   .agent-card {
-    flex: 1; min-width: 0;
+    min-width: 0;
     background: var(--surface); border: 1px solid var(--border);
     border-radius: 6px; padding: 14px;
-    opacity: .42; transition: opacity .25s, border-color .25s;
+    opacity: 1; transition: opacity .25s, border-color .25s;
   }
-  .agent-card.active { opacity: 1; border-color: var(--blue); }
-  .agent-card.signed { opacity: 1; border-color: var(--green); }
-  .agent-card.failed { opacity: 1; border-color: var(--red); }
+  /* Dim idle cards only while a run is in progress */
+  #pipeline.running .agent-card                { opacity: .42; }
+  #pipeline.running .agent-card.active         { opacity: 1; border-color: var(--blue); }
+  #pipeline.running .agent-card.signed         { opacity: 1; border-color: var(--green); }
+  #pipeline.running .agent-card.failed         { opacity: 1; border-color: var(--red); }
+
+  .agent-desc {
+    font-size: 10px; color: var(--muted); line-height: 1.5;
+    margin-top: 2px;
+  }
 
   .card-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
   .agent-pfp {
@@ -156,7 +180,7 @@
 
   /* Supervisor */
   .supervisor-badge { margin-top: 8px; padding: 8px 10px; border-radius: 4px; font-size: 11px; line-height: 1.5; display: none; }
-  .supervisor-badge.consistent { background: #0b1f15; color: var(--green); display: block; }
+  .supervisor-badge.consistent { background: #1f1a08; color: var(--yellow); display: block; }
   .supervisor-badge.suspicious { background: #1f1a0b; color: var(--yellow); display: block; }
   .supervisor-badge.anomalous  { background: #2a0e0e; color: var(--red);   display: block; }
   .sup-badge-header { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
@@ -175,7 +199,8 @@
   /* ── Connectors ── */
   .connector {
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    width: 52px; flex-shrink: 0; padding-top: 36px; gap: 4px;
+    width: 100%; padding-top: 36px; gap: 4px;
+    overflow: hidden; min-width: 0;
   }
   .arrow-line { width: 34px; height: 1px; background: var(--border); position: relative; }
   .arrow-line::after { content: '▶'; position: absolute; right: -9px; top: -7px; font-size: 10px; color: var(--muted); }
@@ -191,27 +216,21 @@
   .connector.intercepted  .connector-label { color: var(--red); }
 
   /* ── Attacker card ── */
-  @keyframes slideDown {
-    from { opacity: 0; transform: translateY(-10px); }
-    to   { opacity: 1; transform: translateY(0); }
-  }
   .card-attacker {
-    flex: 0 0 160px;
-    background: #0e0a1a; border: 1px solid var(--purple);
+    overflow: hidden; min-width: 0;
+    opacity: 0;
+    transition: opacity 0.2s ease 0.2s; /* fades in after column starts expanding */
+    background: #130808; border: 1px solid var(--red);
     border-radius: 6px; padding: 12px;
-    display: none;
   }
-  .card-attacker.visible {
-    display: block;
-    animation: slideDown .35s ease forwards;
-  }
+  #pipeline.tampered .card-attacker { opacity: 1; }
   .attacker-change {
     margin-top: 8px; padding: 6px 8px;
     background: #0b0d12; border-radius: 3px;
-    border-left: 2px solid var(--purple); font-size: 10px;
+    border-left: 2px solid var(--red); font-size: 10px;
   }
   .attacker-change-field { color: var(--muted); margin-bottom: 2px; }
-  .attacker-change-val   { color: var(--purple); word-break: break-word; line-height: 1.4; }
+  .attacker-change-val   { color: var(--red); word-break: break-word; line-height: 1.4; }
 
   /* ── Tamper diff panel ── */
   #tamper-panel { border: 1px solid var(--red); background: #130808; border-radius: 6px; padding: 16px 20px; display: none; }
@@ -324,6 +343,7 @@
         <div class="agent-meta">
           <div class="agent-id">Agent A · Step 1</div>
           <div class="agent-name">Researcher</div>
+          <div class="agent-desc">Reads source material, extracts open problems &amp; key concepts, signs output</div>
         </div>
         <span class="card-badge" id="badge-researcher">waiting</span>
       </div>
@@ -350,16 +370,16 @@
     <!-- Attacker — hidden in normal mode, slides in during tamper -->
     <div class="card-attacker" id="card-attacker">
       <div class="card-header">
-        <img class="agent-pfp" src="https://api.dicebear.com/9.x/croodles/svg?seed=Felix&backgroundColor=1a0e2a" alt="">
+        <img class="agent-pfp" src="https://api.dicebear.com/9.x/croodles/svg?seed=Felix&backgroundColor=2a0e0e" alt="">
         <div class="agent-meta">
           <div class="agent-id">MITM · In transit</div>
-          <div class="agent-name" style="color:var(--purple)">Adversary</div>
+          <div class="agent-name" style="color:var(--red)">Adversary</div>
         </div>
       </div>
       <div id="attacker-changes"></div>
     </div>
 
-    <div class="connector" id="conn-tampered" style="display:none">
+    <div class="connector" id="conn-tampered">
       <div class="arrow-line"></div>
       <div class="connector-label" style="color:var(--red)">tampered</div>
     </div>
@@ -370,6 +390,7 @@
         <div class="agent-meta">
           <div class="agent-id">Agent B · Step 2</div>
           <div class="agent-name">Synthesizer</div>
+          <div class="agent-desc">Verifies Researcher's envelope, synthesizes actionable recommendations, signs output</div>
         </div>
         <span class="card-badge" id="badge-synthesizer">waiting</span>
       </div>
@@ -400,6 +421,7 @@
         <div class="agent-meta">
           <div class="agent-id">Agent C · Step 3</div>
           <div class="agent-name">Reporter</div>
+          <div class="agent-desc">Verifies Synthesizer's envelope, writes the final report, signs output</div>
         </div>
         <span class="card-badge" id="badge-reporter">waiting</span>
       </div>
@@ -458,7 +480,7 @@ let logOpen = false;
 let attackerVisible = false;
 
 const SUP_AVATAR = 'https://api.dicebear.com/9.x/croodles/svg?seed=8ugnma&backgroundColor=0d1420';
-const ATK_AVATAR = 'https://api.dicebear.com/9.x/croodles/svg?seed=Felix&backgroundColor=1a0e2a';
+const ATK_AVATAR = 'https://api.dicebear.com/9.x/croodles/svg?seed=Felix&backgroundColor=2a0e0e';
 
 // ── Modal ─────────────────────────────────────────────────────────────────
 function openModal()  { $('modal-backdrop').classList.add('open'); }
@@ -526,13 +548,11 @@ function resetCards() {
     const sb = $(`super-${id}`);
     sb.className = 'supervisor-badge'; sb.innerHTML = '';
   }
+  $('pipeline').classList.remove('tampered', 'running');
   $('conn-ab').className = 'connector';
   $('conn-ab-label').textContent = 'verify';
   $('conn-bc').className = 'connector';
-  $('card-attacker').className = 'card-attacker';
   $('attacker-changes').innerHTML = '';
-  $('conn-tampered').style.display = 'none';
-  $('card-synthesizer').style.opacity = '';
   $('tamper-panel').classList.remove('visible');
   $('diff-grid').innerHTML = ''; $('diff-why').innerHTML = '';
   $('final-panel').classList.remove('visible');
@@ -624,13 +644,9 @@ function renderFinalReport(out) {
 
 // ── Tamper diff ───────────────────────────────────────────────────────────
 function renderTamperDetail(data) {
-  // Show attacker card in pipeline
   attackerVisible = true;
   $('conn-ab').classList.add('intercepted');
   $('conn-ab-label').textContent = 'intercepted';
-  $('conn-tampered').style.display = 'flex';
-  // Bring synthesizer to full opacity so the tamper story is readable
-  $('card-synthesizer').style.opacity = '1';
 
   const changesEl = $('attacker-changes');
   changesEl.innerHTML = '';
@@ -642,7 +658,9 @@ function renderTamperDetail(data) {
       `<div class="attacker-change-val">${esc(c.received.length > 60 ? c.received.slice(0,60)+'…' : c.received)}</div>`;
     changesEl.appendChild(d);
   }
-  $('card-attacker').classList.add('visible');
+
+  // Single class addition — CSS grid transition handles column expansion + opacity fade
+  $('pipeline').classList.add('tampered');
 
   // Diff panel below pipeline
   $('tamper-panel').classList.add('visible');
@@ -778,6 +796,7 @@ function run(tamper) {
   if (running) return;
   running = true;
   resetCards();
+  $('pipeline').classList.add('running');
   $('btn-run').disabled = true;
   $('btn-tamper').disabled = true;
   setStatus('running','running');
@@ -787,6 +806,7 @@ function run(tamper) {
     const evt = JSON.parse(e.data);
     if (evt.type === 'stream_end') {
       es.close(); running = false;
+      $('pipeline').classList.remove('running');
       $('btn-run').disabled = false;
       $('btn-tamper').disabled = false;
       return;
@@ -795,6 +815,7 @@ function run(tamper) {
   };
   es.onerror = () => {
     es.close(); running = false;
+    $('pipeline').classList.remove('running');
     $('btn-run').disabled = false;
     $('btn-tamper').disabled = false;
     setStatus('error','error');
