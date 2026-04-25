@@ -197,7 +197,7 @@
   }
   .card-attacker {
     flex: 0 0 160px;
-    background: #130808; border: 1px solid var(--red);
+    background: #0e0a1a; border: 1px solid var(--purple);
     border-radius: 6px; padding: 12px;
     display: none;
   }
@@ -208,10 +208,10 @@
   .attacker-change {
     margin-top: 8px; padding: 6px 8px;
     background: #0b0d12; border-radius: 3px;
-    border-left: 2px solid var(--red); font-size: 10px;
+    border-left: 2px solid var(--purple); font-size: 10px;
   }
   .attacker-change-field { color: var(--muted); margin-bottom: 2px; }
-  .attacker-change-val   { color: var(--red); word-break: break-word; line-height: 1.4; }
+  .attacker-change-val   { color: var(--purple); word-break: break-word; line-height: 1.4; }
 
   /* ── Tamper diff panel ── */
   #tamper-panel { border: 1px solid var(--red); background: #130808; border-radius: 6px; padding: 16px 20px; display: none; }
@@ -350,10 +350,10 @@
     <!-- Attacker — hidden in normal mode, slides in during tamper -->
     <div class="card-attacker" id="card-attacker">
       <div class="card-header">
-        <img class="agent-pfp" src="https://api.dicebear.com/9.x/croodles/svg?seed=Felix&backgroundColor=2a0e0e" alt="">
+        <img class="agent-pfp" src="https://api.dicebear.com/9.x/croodles/svg?seed=Felix&backgroundColor=1a0e2a" alt="">
         <div class="agent-meta">
           <div class="agent-id">MITM · In transit</div>
-          <div class="agent-name" style="color:var(--red)">Adversary</div>
+          <div class="agent-name" style="color:var(--purple)">Adversary</div>
         </div>
       </div>
       <div id="attacker-changes"></div>
@@ -458,7 +458,7 @@ let logOpen = false;
 let attackerVisible = false;
 
 const SUP_AVATAR = 'https://api.dicebear.com/9.x/croodles/svg?seed=8ugnma&backgroundColor=0d1420';
-const ATK_AVATAR = 'https://api.dicebear.com/9.x/croodles/svg?seed=Felix&backgroundColor=2a0e0e';
+const ATK_AVATAR = 'https://api.dicebear.com/9.x/croodles/svg?seed=Felix&backgroundColor=1a0e2a';
 
 // ── Modal ─────────────────────────────────────────────────────────────────
 function openModal()  { $('modal-backdrop').classList.add('open'); }
