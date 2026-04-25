@@ -346,6 +346,27 @@
     font-size: 10px; color: var(--muted);
   }
   .welcome-inspired a { color: var(--muted); text-decoration: underline; }
+  .welcome-agents {
+    display: flex; gap: 16px; margin-bottom: 22px;
+  }
+  .wa-item {
+    display: flex; flex-direction: column; align-items: center; gap: 7px;
+    flex: 1;
+  }
+  .wa-pfp {
+    width: 56px; height: 56px; border-radius: 8px;
+    border: 1px solid var(--border); background: #1a1e2c;
+    display: block;
+  }
+  .wa-item.supervisor .wa-pfp { border-color: #2a2040; background: #0d1420; }
+  .wa-label {
+    font-size: 9px; text-transform: uppercase; letter-spacing: .1em;
+    color: var(--muted); text-align: center;
+  }
+  .wa-name {
+    font-size: 11px; font-weight: 600; color: var(--text); text-align: center;
+  }
+  .wa-item.supervisor .wa-name { color: var(--purple); }
   .btn.welcome-start {
     border-color: var(--green); color: var(--green); padding: 7px 20px;
   }
@@ -359,6 +380,28 @@
   <div id="welcome-box">
     <h2>Agent Identity <span>&amp;</span> Crypto Audit Trail</h2>
     <div class="welcome-byline">Cryptographic pipeline demo</div>
+    <div class="welcome-agents">
+      <div class="wa-item">
+        <img class="wa-pfp" src="https://api.dicebear.com/9.x/croodles/svg?seed=researcher&backgroundColor=1a1e2c" alt="">
+        <span class="wa-label">Agent A</span>
+        <span class="wa-name">Researcher</span>
+      </div>
+      <div class="wa-item">
+        <img class="wa-pfp" src="https://api.dicebear.com/9.x/croodles/svg?seed=synthesizer&backgroundColor=1a1e2c" alt="">
+        <span class="wa-label">Agent B</span>
+        <span class="wa-name">Synthesizer</span>
+      </div>
+      <div class="wa-item">
+        <img class="wa-pfp" src="https://api.dicebear.com/9.x/croodles/svg?seed=reporter&backgroundColor=1a1e2c" alt="">
+        <span class="wa-label">Agent C</span>
+        <span class="wa-name">Reporter</span>
+      </div>
+      <div class="wa-item supervisor">
+        <img class="wa-pfp" src="https://api.dicebear.com/9.x/croodles/svg?seed=8ugnma&backgroundColor=0d1420" alt="">
+        <span class="wa-label">LLM Judge</span>
+        <span class="wa-name">Supervisor</span>
+      </div>
+    </div>
     <div class="welcome-pills">
       <span class="welcome-pill pill-green">Ed25519 keypairs</span>
       <span class="welcome-pill pill-green">SHA-256 instruction hashes</span>
