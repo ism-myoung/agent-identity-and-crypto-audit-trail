@@ -366,7 +366,7 @@
   .wa-name {
     font-size: 11px; font-weight: 600; color: var(--text); text-align: center;
   }
-  .wa-item.supervisor .wa-name { color: var(--purple); }
+  .wa-item.supervisor .wa-name { color: var(--yellow); }
   .btn.welcome-start {
     border-color: var(--green); color: var(--green); padding: 7px 20px;
   }
@@ -605,6 +605,149 @@
 <script>
 const $ = id => document.getElementById(id);
 
+// ── i18n ──────────────────────────────────────────────────────────────────
+const LANG = new URLSearchParams(location.search).get('lang') === 'ja' ? 'ja' : 'en';
+const TRANSLATIONS = {
+  en: {
+    'header.title':'Agent Identity <span>&amp;</span> Crypto Audit Trail',
+    'btn.run':'Run Pipeline','btn.tamper':'Tamper + Run','btn.info':'ℹ what\'s real',
+    'status.idle':'idle','status.running':'running','status.done':'done','status.error':'error',
+    'welcome.title':'Agent Identity <span>&amp;</span> Crypto Audit Trail',
+    'welcome.byline':'Cryptographic pipeline demo',
+    'wa.label.a':'Agent A','wa.label.b':'Agent B','wa.label.c':'Agent C','wa.label.sup':'LLM Judge',
+    'wa.name.researcher':'Researcher','wa.name.synthesizer':'Synthesizer','wa.name.reporter':'Reporter','wa.name.supervisor':'Supervisor',
+    'pill.1':'Ed25519 keypairs','pill.2':'SHA-256 instruction hashes','pill.3':'Supervisor LLM-as-judge','pill.4':'SSE streaming','pill.5':'Tamper simulation',
+    'welcome.p1':'A three-agent pipeline — <strong>Researcher → Synthesizer → Reporter</strong> — where every agent signs its output with a real <code>Ed25519</code> private key and cryptographically verifies the previous agent\'s envelope before acting. The goal: show what a trustworthy, auditable agent handoff looks like in practice.',
+    'welcome.p2':'A <strong>Supervisor agent</strong> (LLM-as-judge) watches each step independently, evaluating whether the output is consistent with the agent\'s declared intent — the closest thing to real intent verification available today.',
+    'welcome.p3':'Hit <strong>Tamper + Run</strong> to simulate a MITM attack. The payload is modified in transit without re-signing; the next agent\'s cryptographic check catches it.',
+    'welcome.inspired':'Inspired by the <a href="#" onclick="return false">Gemini Agent Platform</a> agent identity proposals',
+    'welcome.start':'Get started',
+    'modal.title':"What's real in this demo",
+    'rg.1':'<span class="rn-real">✓ Real</span> — Ed25519 keypairs generated fresh each run via Node <code>crypto.generateKeyPairSync(\'ed25519\')</code>',
+    'rg.2':'<span class="rn-real">✓ Real</span> — SHA-256 instruction hashes bind each agent\'s output to its exact system prompt bytes',
+    'rg.3':'<span class="rn-real">✓ Real</span> — Signatures verified with <code>crypto.verify()</code> — the tamper failure is a genuine cryptographic rejection, not a code-level check',
+    'rg.4':'<span class="rn-real">✓ Real</span> — Trust store checks public key + instruction hash independently before each agent acts',
+    'rg.5':'<span class="rn-fake">~ Simulated</span> — The tamper is injected by our own code. In production this would be a prompt injection, MITM, or compromised message queue',
+    'rg.6':'<span class="rn-fake">~ Simulated</span> — Keys live in the same process as the agents. A real deployment needs HSMs or a separate signing service so agents can\'t access their own keys',
+    'modal.note':'The point of the demo is to show the <em>shape</em> of what real infrastructure looks like — not to claim the demo itself is production-ready. The crypto works. The key management and tamper source are illustrative.',
+    'agent.a.id':'Agent A · Step 1','agent.b.id':'Agent B · Step 2','agent.c.id':'Agent C · Step 3',
+    'agent.researcher.name':'Researcher','agent.synthesizer.name':'Synthesizer','agent.reporter.name':'Reporter',
+    'agent.researcher.desc':'Reads source material, extracts open problems & key concepts, signs output',
+    'agent.synthesizer.desc':"Verifies Researcher's envelope, synthesizes actionable recommendations, signs output",
+    'agent.reporter.desc':"Verifies Synthesizer's envelope, writes the final report, signs output",
+    'attacker.label':'MITM · In transit','attacker.name':'Adversary',
+    'conn.verify':'verify','conn.tampered':'tampered','conn.intercepted':'intercepted',
+    'cf.hash':'Instruction Hash','cf.sig':'Ed25519 Signature',
+    'badge.waiting':'waiting','badge.running':'running','badge.signed':'signed','badge.rejected':'rejected',
+    'output.show':'▶ show output','output.hide':'▼ hide output',
+    'supervisor.label':'Supervisor',
+    'out.summary':'Summary','out.key.problems':'Key Open Problems','out.key.concepts':'Key Concepts',
+    'out.recommendations':'Recommendations','out.threat.gaps':'Threat Model Gaps',
+    'out.title':'Title','out.exec.summary':'Executive Summary','out.critical.actions':'Critical Actions','out.open.risks':'Open Risks',
+    'diff.signed.col':'What Researcher signed','diff.received.col':'What Synthesizer received',
+    'diff.why.label':'Why verification fails:',
+    'tamper.h3':'✗ Payload tampered in transit — signature mismatch incoming',
+    'final.h2':'✓ Pipeline complete — final report',
+    'log.title':'Event Log','log.event':'event','log.events':'events',
+    'log.sys.ready':'ready — click "Run Pipeline" or "Tamper + Run"',
+    'log.pipe.start':'started','log.pipe.start.tamper':'started [TAMPER MODE]','log.pipe.done':'complete',
+    'log.output':'output received','log.signed':'Ed25519 signed',
+    'log.attack':'payload modified in transit — signature not updated',
+    'log.verified':'✓ signature verified','log.sse.error':'SSE connection error',
+    'verdict.consistent':'consistent','verdict.suspicious':'suspicious','verdict.anomalous':'anomalous',
+  },
+  ja: {
+    'header.title':'エージェント認証 <span>&amp;</span> 暗号監査証跡',
+    'btn.run':'パイプライン実行','btn.tamper':'改ざん＋実行','btn.info':'ℹ 実際の仕組み',
+    'status.idle':'待機中','status.running':'実行中','status.done':'完了','status.error':'エラー',
+    'welcome.title':'エージェント認証 <span>&amp;</span> 暗号監査証跡',
+    'welcome.byline':'暗号パイプラインデモ',
+    'wa.label.a':'エージェントA','wa.label.b':'エージェントB','wa.label.c':'エージェントC','wa.label.sup':'LLM審判',
+    'wa.name.researcher':'リサーチャー','wa.name.synthesizer':'シンセサイザー','wa.name.reporter':'レポーター','wa.name.supervisor':'スーパーバイザー',
+    'pill.1':'Ed25519 鍵ペア','pill.2':'SHA-256 命令ハッシュ','pill.3':'LLM監視エージェント','pill.4':'SSEストリーミング','pill.5':'改ざんシミュレーション',
+    'welcome.p1':'3エージェントパイプライン — <strong>リサーチャー → シンセサイザー → レポーター</strong> — 各エージェントは本物の <code>Ed25519</code> 秘密鍵で出力に署名し、前のエージェントのエンベロープを暗号学的に検証してから動作します。目標：信頼できる監査可能なエージェント間連携の実装例を示すこと。',
+    'welcome.p2':'<strong>スーパーバイザーエージェント</strong>（LLM審判）が各ステップを独立して監視し、出力がエージェントの宣言された意図と一致しているかを評価します。これは現在利用可能な意図検証に最も近いアプローチです。',
+    'welcome.p3':'<strong>改ざん＋実行</strong>をクリックしてMITM攻撃をシミュレートします。ペイロードは再署名なしに転送中に改ざんされ、次のエージェントの暗号検証によって検出されます。',
+    'welcome.inspired':'<a href="#" onclick="return false">Gemini Agent Platform</a>のエージェント認証提案にインスパイアされたデモ',
+    'welcome.start':'はじめる',
+    'modal.title':'このデモで実際に機能しているもの',
+    'rg.1':'<span class="rn-real">✓ 実装済</span> — 実行ごとにNode <code>crypto.generateKeyPairSync(\'ed25519\')</code>で新しいEd25519鍵ペアを生成',
+    'rg.2':'<span class="rn-real">✓ 実装済</span> — SHA-256命令ハッシュが各エージェントの出力を正確なシステムプロンプトのバイト列に紐付け',
+    'rg.3':'<span class="rn-real">✓ 実装済</span> — <code>crypto.verify()</code>で署名を検証 — 改ざん失敗は本物の暗号拒否',
+    'rg.4':'<span class="rn-real">✓ 実装済</span> — トラストストアが各エージェントの動作前に公開鍵と命令ハッシュを独立して確認',
+    'rg.5':'<span class="rn-fake">〜 シミュレーション</span> — 改ざんは自前のコードで注入。本番環境ではプロンプトインジェクション、MITM、侵害されたメッセージキューが対象',
+    'rg.6':'<span class="rn-fake">〜 シミュレーション</span> — 鍵はエージェントと同じプロセスに存在。本番環境ではHSMまたは別の署名サービスが必要',
+    'modal.note':'このデモの目的は実際のインフラの<em>形</em>を示すことであり、デモ自体が本番対応であると主張するものではありません。暗号は機能しています。鍵管理と改ざんソースは例示的なものです。',
+    'agent.a.id':'エージェントA · ステップ1','agent.b.id':'エージェントB · ステップ2','agent.c.id':'エージェントC · ステップ3',
+    'agent.researcher.name':'リサーチャー','agent.synthesizer.name':'シンセサイザー','agent.reporter.name':'レポーター',
+    'agent.researcher.desc':'資料を読み込み、未解決の問題と主要概念を抽出し、出力に署名する',
+    'agent.synthesizer.desc':'リサーチャーのエンベロープを検証し、実行可能な推奨事項を統合し、出力に署名する',
+    'agent.reporter.desc':'シンセサイザーのエンベロープを検証し、最終レポートを作成し、出力に署名する',
+    'attacker.label':'MITM · 転送中','attacker.name':'攻撃者',
+    'conn.verify':'検証','conn.tampered':'改ざん','conn.intercepted':'傍受',
+    'cf.hash':'命令ハッシュ','cf.sig':'Ed25519署名',
+    'badge.waiting':'待機中','badge.running':'実行中','badge.signed':'署名済','badge.rejected':'却下',
+    'output.show':'▶ 出力を表示','output.hide':'▼ 出力を非表示',
+    'supervisor.label':'スーパーバイザー',
+    'out.summary':'要約','out.key.problems':'主要な未解決問題','out.key.concepts':'主要概念',
+    'out.recommendations':'推奨事項','out.threat.gaps':'脅威モデルの欠陥',
+    'out.title':'タイトル','out.exec.summary':'エグゼクティブサマリー','out.critical.actions':'重要な対応','out.open.risks':'残存リスク',
+    'diff.signed.col':'リサーチャーが署名したもの','diff.received.col':'シンセサイザーが受信したもの',
+    'diff.why.label':'検証が失敗する理由：',
+    'tamper.h3':'✗ 転送中にペイロードが改ざんされました — 署名不一致が検出されます',
+    'final.h2':'✓ パイプライン完了 — 最終レポート',
+    'log.title':'イベントログ','log.event':'イベント','log.events':'イベント',
+    'log.sys.ready':'「パイプライン実行」または「改ざん＋実行」をクリックしてください',
+    'log.pipe.start':'開始','log.pipe.start.tamper':'開始 [改ざんモード]','log.pipe.done':'完了',
+    'log.output':'出力受信','log.signed':'Ed25519 署名完了',
+    'log.attack':'転送中にペイロードが改ざんされました — 署名未更新',
+    'log.verified':'✓ 署名を確認','log.sse.error':'SSE接続エラー',
+    'verdict.consistent':'一貫性あり','verdict.suspicious':'不審','verdict.anomalous':'異常',
+  },
+};
+const t = key => TRANSLATIONS[LANG]?.[key] ?? TRANSLATIONS.en[key] ?? key;
+
+function applyLocale() {
+  document.querySelector('header h1').innerHTML = t('header.title');
+  $('btn-run').textContent = t('btn.run');
+  $('btn-tamper').textContent = t('btn.tamper');
+  document.querySelector('header .btn.info').textContent = t('btn.info');
+  $('status-badge').textContent = t('status.idle');
+  document.querySelector('#welcome-box h2').innerHTML = t('welcome.title');
+  document.querySelector('.welcome-byline').textContent = t('welcome.byline');
+  const waL = document.querySelectorAll('.wa-label');
+  ['wa.label.a','wa.label.b','wa.label.c','wa.label.sup'].forEach((k,i) => { if (waL[i]) waL[i].textContent = t(k); });
+  const waN = document.querySelectorAll('.wa-name');
+  ['wa.name.researcher','wa.name.synthesizer','wa.name.reporter','wa.name.supervisor'].forEach((k,i) => { if (waN[i]) waN[i].textContent = t(k); });
+  document.querySelectorAll('.welcome-pill').forEach((el,i) => el.textContent = t(`pill.${i+1}`));
+  document.querySelectorAll('.welcome-body p').forEach((el,i) => el.innerHTML = t(`welcome.p${i+1}`));
+  document.querySelector('.welcome-inspired').innerHTML = t('welcome.inspired');
+  document.querySelector('.welcome-start').textContent = t('welcome.start');
+  document.querySelector('#modal-box h2').textContent = t('modal.title');
+  document.querySelectorAll('.rg-item').forEach((el,i) => el.innerHTML = t(`rg.${i+1}`));
+  document.querySelector('.modal-note').innerHTML = t('modal.note');
+  [['researcher','agent.a.id'],['synthesizer','agent.b.id'],['reporter','agent.c.id']].forEach(([id,k]) => {
+    document.querySelector(`#card-${id} .agent-id`).textContent = t(k);
+    document.querySelector(`#card-${id} .agent-name`).textContent = t(`agent.${id}.name`);
+    document.querySelector(`#card-${id} .agent-desc`).textContent = t(`agent.${id}.desc`);
+  });
+  document.querySelector('#card-attacker .agent-id').textContent = t('attacker.label');
+  document.querySelector('#card-attacker .agent-name').textContent = t('attacker.name');
+  $('conn-ab-label').textContent = t('conn.verify');
+  document.querySelector('#conn-bc .connector-label').textContent = t('conn.verify');
+  document.querySelector('#conn-tampered .connector-label').textContent = t('conn.tampered');
+  ['researcher','synthesizer','reporter'].forEach(id => {
+    const labels = document.querySelectorAll(`#card-${id} .cf-label`);
+    if (labels[0]) labels[0].textContent = t('cf.hash');
+    if (labels[1]) labels[1].textContent = t('cf.sig');
+    const tog = document.querySelector(`#card-${id} .output-toggle`);
+    if (tog) tog.textContent = t('output.show');
+  });
+  document.querySelector('#tamper-panel h3').textContent = t('tamper.h3');
+  document.querySelector('#final-panel h2').textContent = t('final.h2');
+  $('log-title').textContent = t('log.title');
+}
+
 // ── State ─────────────────────────────────────────────────────────────────
 let running = false;
 let outputExpanded = {};
@@ -618,6 +761,7 @@ const ATK_AVATAR = 'https://api.dicebear.com/9.x/croodles/svg?seed=Felix&backgro
 // ── Welcome modal ────────────────────────────────────────────────────────
 function closeWelcome() { $('welcome-backdrop').classList.remove('open'); }
 window.addEventListener('load', () => $('welcome-backdrop').classList.add('open'));
+// applyLocale() is called at script end, after DOM is parsed
 
 // ── Modal ─────────────────────────────────────────────────────────────────
 function openModal()  { $('modal-backdrop').classList.add('open'); }
@@ -642,7 +786,7 @@ function toggleLog() {
 function clearLog() {
   $('log-body').innerHTML = '';
   logCount = 0;
-  $('log-count').textContent = '0 events';
+  $('log-count').textContent = '0 ' + t('log.events');
 }
 
 function ts() {
@@ -651,7 +795,7 @@ function ts() {
 }
 function addLog(tag, msg, cls='') {
   logCount++;
-  $('log-count').textContent = logCount + ' event' + (logCount === 1 ? '' : 's');
+  $('log-count').textContent = logCount + ' ' + t(logCount === 1 ? 'log.event' : 'log.events');
   const body = $('log-body');
   const line = document.createElement('div');
   line.className = 'log-line' + (cls ? ' '+cls : '');
@@ -679,7 +823,7 @@ function resetCards() {
   for (const id of ['researcher','synthesizer','reporter']) {
     $(`card-${id}`).className = 'agent-card';
     const b = $(`badge-${id}`);
-    b.className = 'card-badge'; b.textContent = 'waiting';
+    b.className = 'card-badge'; b.textContent = t('badge.waiting');
     $(`hash-${id}`).textContent = '—';
     $(`sig-${id}`).textContent  = '—';
     $(`out-section-${id}`).classList.remove('visible');
@@ -692,7 +836,7 @@ function resetCards() {
   }
   $('pipeline').classList.remove('tampered', 'running');
   $('conn-ab').className = 'connector';
-  $('conn-ab-label').textContent = 'verify';
+  $('conn-ab-label').textContent = t('conn.verify');
   $('conn-bc').className = 'connector';
   $('attacker-changes').innerHTML = '';
   $('tamper-panel').classList.remove('visible');
@@ -709,7 +853,7 @@ function toggleOutput(agentId) {
   const btn  = body.previousElementSibling;
   outputExpanded[agentId] = !outputExpanded[agentId];
   body.classList.toggle('expanded', outputExpanded[agentId]);
-  btn.textContent = outputExpanded[agentId] ? '▼ hide output' : '▶ show output';
+  btn.textContent = outputExpanded[agentId] ? t('output.hide') : t('output.show');
 }
 
 // ── Structured output renderers ───────────────────────────────────────────
@@ -722,17 +866,17 @@ function add(parent, tag, cls, text) {
 
 function renderResearcher(el, out) {
   el.innerHTML = '';
-  add(el,'div','out-section-label','Summary');
+  add(el,'div','out-section-label',t('out.summary'));
   add(el,'div','out-prose', out.summary);
-  add(el,'div','out-section-label','Key Open Problems');
+  add(el,'div','out-section-label',t('out.key.problems'));
   for (const p of (out.key_problems||[])) add(el,'div','out-bullet',p);
-  add(el,'div','out-section-label','Key Concepts');
+  add(el,'div','out-section-label',t('out.key.concepts'));
   for (const c of (out.key_concepts||[])) add(el,'div','out-bullet',c);
 }
 
 function renderSynthesizer(el, out) {
   el.innerHTML = '';
-  add(el,'div','out-section-label','Recommendations');
+  add(el,'div','out-section-label',t('out.recommendations'));
   for (const r of (out.recommendations||[])) {
     const rec = document.createElement('div');
     rec.className = 'out-rec';
@@ -741,19 +885,19 @@ function renderSynthesizer(el, out) {
       `<div class="out-rec-rationale">${esc(r.rationale)}</div>`;
     el.appendChild(rec);
   }
-  add(el,'div','out-section-label','Threat Model Gaps');
+  add(el,'div','out-section-label',t('out.threat.gaps'));
   for (const g of (out.threat_model_gaps||[])) add(el,'div','out-bullet',g);
 }
 
 function renderReporter(el, out) {
   el.innerHTML = '';
-  add(el,'div','out-section-label','Title');
+  add(el,'div','out-section-label',t('out.title'));
   add(el,'div','out-prose', out.title);
-  add(el,'div','out-section-label','Executive Summary');
+  add(el,'div','out-section-label',t('out.exec.summary'));
   add(el,'div','out-prose', out.executive_summary);
-  add(el,'div','out-section-label','Critical Actions');
+  add(el,'div','out-section-label',t('out.critical.actions'));
   for (const a of (out.critical_actions||[])) add(el,'div','out-bullet',a);
-  add(el,'div','out-section-label','Open Risks');
+  add(el,'div','out-section-label',t('out.open.risks'));
   for (const r of (out.open_risks||[])) add(el,'div','out-bullet',r);
 }
 
@@ -770,15 +914,15 @@ function renderOutput(agentId, output) {
 function renderFinalReport(out) {
   const el = $('final-report');
   el.innerHTML = '';
-  add(el,'div','report-title', out.title||'Report');
-  add(el,'div','report-section','Executive Summary');
+  add(el,'div','report-title', out.title||t('out.title'));
+  add(el,'div','report-section',t('out.exec.summary'));
   add(el,'div','report-prose', out.executive_summary||'');
   if (out.critical_actions?.length) {
-    add(el,'div','report-section','Critical Actions');
+    add(el,'div','report-section',t('out.critical.actions'));
     for (const a of out.critical_actions) add(el,'div','report-item',a);
   }
   if (out.open_risks?.length) {
-    add(el,'div','report-section','Open Risks');
+    add(el,'div','report-section',t('out.open.risks'));
     for (const r of out.open_risks) add(el,'div','report-item',r);
   }
   $('final-panel').classList.add('visible');
@@ -788,7 +932,7 @@ function renderFinalReport(out) {
 function renderTamperDetail(data) {
   attackerVisible = true;
   $('conn-ab').classList.add('intercepted');
-  $('conn-ab-label').textContent = 'intercepted';
+  $('conn-ab-label').textContent = t('conn.intercepted');
 
   const changesEl = $('attacker-changes');
   changesEl.innerHTML = '';
@@ -809,9 +953,9 @@ function renderTamperDetail(data) {
   const grid = $('diff-grid');
   grid.innerHTML = '';
   const hL = document.createElement('div');
-  hL.className = 'diff-col-header signed'; hL.textContent = 'What Researcher signed';
+  hL.className = 'diff-col-header signed'; hL.textContent = t('diff.signed.col');
   const hR = document.createElement('div');
-  hR.className = 'diff-col-header received'; hR.textContent = 'What Synthesizer received';
+  hR.className = 'diff-col-header received'; hR.textContent = t('diff.received.col');
   grid.appendChild(hL); grid.appendChild(hR);
   for (const c of (data.changes||[])) {
     const orig = document.createElement('div'); orig.className = 'diff-change';
@@ -820,7 +964,7 @@ function renderTamperDetail(data) {
     tamp.innerHTML = `<div class="diff-field">${esc(c.field)}</div><div class="diff-val tampered">${esc(c.received)}</div>`;
     grid.appendChild(orig); grid.appendChild(tamp);
   }
-  $('diff-why').innerHTML = `<strong>Why verification fails:</strong><br>${esc(data.explanation||'')}`;
+  $('diff-why').innerHTML = `<strong>${esc(t('diff.why.label'))}</strong><br>${esc(data.explanation||'')}`;
 }
 
 // ── SSE event handler ─────────────────────────────────────────────────────
@@ -828,14 +972,14 @@ function handleEvent({ type, data }) {
   switch (type) {
 
     case 'pipeline_start':
-      addLog('pipeline', data.tamperMode ? 'started [TAMPER MODE]' : 'started', data.tamperMode ? 'error' : '');
-      setStatus('running','running');
+      addLog('pipeline', data.tamperMode ? t('log.pipe.start.tamper') : t('log.pipe.start'), data.tamperMode ? 'error' : '');
+      setStatus(t('status.running'),'running');
       break;
 
     case 'agent_start':
       $(`card-${data.agentId}`).classList.add('active');
-      Object.assign($(`badge-${data.agentId}`), { className:'card-badge running', textContent:'running' });
-      addLog(data.agentId, `started (step ${data.step})`);
+      Object.assign($(`badge-${data.agentId}`), { className:'card-badge running', textContent:t('badge.running') });
+      addLog(data.agentId, `${t('log.pipe.start')} (step ${data.step})`);
       break;
 
     case 'agent_llm_call':
@@ -843,27 +987,27 @@ function handleEvent({ type, data }) {
       break;
 
     case 'agent_output':
-      addLog(data.agentId,'output received','ok');
+      addLog(data.agentId, t('log.output'),'ok');
       renderOutput(data.agentId, data.output);
       break;
 
     case 'agent_signed': {
       const card = $(`card-${data.agentId}`);
       card.classList.remove('active'); card.classList.add('signed');
-      Object.assign($(`badge-${data.agentId}`), { className:'card-badge signed', textContent:'signed' });
+      Object.assign($(`badge-${data.agentId}`), { className:'card-badge signed', textContent:t('badge.signed') });
       $(`hash-${data.agentId}`).textContent = (data.instructionHash||'').slice(0,16)+'…';
       $(`sig-${data.agentId}`).textContent  = data.signaturePreview||'—';
-      addLog(data.agentId,'Ed25519 signed','crypto');
+      addLog(data.agentId, t('log.signed'),'crypto');
       break;
     }
 
     case 'tamper_detail':
       renderTamperDetail(data);
-      addLog('ATTACK','payload modified in transit — signature not updated','error');
+      addLog('ATTACK', t('log.attack'),'error');
       break;
 
     case 'verify_start':
-      addLog(data.verifierId,`verifying ${data.targetId}…`,'crypto');
+      addLog(data.verifierId,`${t('conn.verify')} ${data.targetId}…`,'crypto');
       break;
 
     case 'verify_result': {
@@ -878,9 +1022,9 @@ function handleEvent({ type, data }) {
           vb.className = 'verify-bar passed';
           vb.innerHTML =
             `<img class="vb-avatar" src="${SUP_AVATAR}" alt="">` +
-            `<span>✓ ${esc(data.reason)}</span>`;
+            `<span>${t('log.verified')} — ${esc(data.reason)}</span>`;
         }
-        addLog(data.verifierId,'✓ signature verified','ok');
+        addLog(data.verifierId, t('log.verified'),'ok');
       } else {
         $(connId).classList.add('failed');
         if (vb) {
@@ -890,43 +1034,44 @@ function handleEvent({ type, data }) {
             `<span>✗ ${esc(data.reason)}</span>`;
         }
         $(`card-${data.verifierId}`).classList.replace('active','failed');
-        Object.assign($(`badge-${data.verifierId}`), { className:'card-badge failed', textContent:'rejected' });
+        Object.assign($(`badge-${data.verifierId}`), { className:'card-badge failed', textContent:t('badge.rejected') });
         addLog(data.verifierId,'✗ '+data.reason,'error');
       }
       break;
     }
 
     case 'supervisor_start':
-      addLog('supervisor',`evaluating ${data.agentId}…`,'super');
+      addLog('supervisor',`${t('supervisor.label')}: ${data.agentId}…`,'super');
       break;
 
     case 'supervisor_verdict': {
       const el   = $(`super-${data.agentId}`);
       const icon = { consistent:'✓', suspicious:'⚠', anomalous:'✗' }[data.verdict]||'?';
+      const verdictLabel = t(`verdict.${data.verdict}`);
       el.className = `supervisor-badge ${data.verdict}`;
       el.innerHTML =
         `<div class="sup-badge-header">` +
           `<img class="sup-badge-avatar" src="${SUP_AVATAR}" alt="">` +
           `<div class="sup-badge-meta">` +
-            `<span class="supervisor-label">Supervisor</span>` +
-            `<span class="sup-badge-verdict">${icon} ${data.verdict} (${data.confidence}%)</span>` +
+            `<span class="supervisor-label">${esc(t('supervisor.label'))}</span>` +
+            `<span class="sup-badge-verdict">${icon} ${esc(verdictLabel)} (${data.confidence}%)</span>` +
           `</div>` +
         `</div>` +
         `<div class="sup-badge-reasoning">${esc(data.reasoning)}</div>`;
       const cls = data.verdict==='consistent'?'ok': data.verdict==='suspicious'?'warn':'error';
-      addLog('supervisor',`${data.agentId}: ${data.verdict} (${data.confidence}%)`,cls);
+      addLog('supervisor',`${data.agentId}: ${verdictLabel} (${data.confidence}%)`,cls);
       for (const f of (data.flags||[])) addLog('supervisor','  flag: '+f,cls);
       break;
     }
 
     case 'pipeline_complete':
-      setStatus('done','done');
-      addLog('pipeline','complete','ok');
+      setStatus(t('status.done'),'done');
+      addLog('pipeline', t('log.pipe.done'),'ok');
       if (data.finalOutput) renderFinalReport(data.finalOutput);
       break;
 
     case 'pipeline_error':
-      setStatus('error','error');
+      setStatus(t('status.error'),'error');
       if (data.stage !== 'tamper_injection')
         addLog('ERROR',`[${data.stage}] ${data.error}`,'error');
       break;
@@ -941,7 +1086,7 @@ function run(tamper) {
   $('pipeline').classList.add('running');
   $('btn-run').disabled = true;
   $('btn-tamper').disabled = true;
-  setStatus('running','running');
+  setStatus(t('status.running'),'running');
 
   const es = new EventSource(tamper ? '/run?tamper=true' : '/run');
   es.onmessage = e => {
@@ -960,15 +1105,16 @@ function run(tamper) {
     $('pipeline').classList.remove('running');
     $('btn-run').disabled = false;
     $('btn-tamper').disabled = false;
-    setStatus('error','error');
-    addLog('ERROR','SSE connection error','error');
+    setStatus(t('status.error'),'error');
+    addLog('ERROR', t('log.sse.error'),'error');
   };
 }
 
 $('btn-run').addEventListener('click',    () => run(false));
 $('btn-tamper').addEventListener('click', () => run(true));
 
-addLog('system','ready — click "Run Pipeline" or "Tamper + Run"');
+applyLocale();
+addLog('system', t('log.sys.ready'));
 </script>
 </body>
 </html>
