@@ -114,8 +114,8 @@
 
   .card-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
   .agent-pfp {
-    width: 48px; height: 48px; flex-shrink: 0;
-    border-radius: 6px; border: 1px solid var(--border);
+    width: 64px; height: 64px; flex-shrink: 0;
+    border-radius: 8px; border: 1px solid var(--border);
     background: #1a1e2c;
   }
   .agent-meta .agent-id  { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .1em; }
@@ -134,10 +134,6 @@
   .cf-value { font-size: 11px; word-break: break-all; }
   .cf-value.hash { color: var(--purple); }
   .cf-value.sig  { color: var(--blue); }
-
-  .verify-bar { margin-top: 8px; padding: 7px 10px; border-radius: 4px; font-size: 11px; display: none; }
-  .verify-bar.passed { background: #0e2a1e; color: var(--green); display: block; }
-  .verify-bar.failed { background: #2a0e0e; color: var(--red);   display: block; }
 
   /* Agent output */
   .output-section { margin-top: 10px; display: none; }
@@ -159,11 +155,22 @@
   .priority-low    { color: var(--muted);  font-size: 9px; text-transform: uppercase; margin-left: 6px; }
 
   /* Supervisor */
-  .supervisor-badge { margin-top: 8px; padding: 7px 10px; border-radius: 4px; font-size: 11px; line-height: 1.5; display: none; }
+  .supervisor-badge { margin-top: 8px; padding: 8px 10px; border-radius: 4px; font-size: 11px; line-height: 1.5; display: none; }
   .supervisor-badge.consistent { background: #0b1f15; color: var(--green); display: block; }
   .supervisor-badge.suspicious { background: #1f1a0b; color: var(--yellow); display: block; }
   .supervisor-badge.anomalous  { background: #2a0e0e; color: var(--red);   display: block; }
-  .supervisor-label { font-size: 9px; text-transform: uppercase; letter-spacing: .1em; opacity: .7; margin-bottom: 3px; }
+  .sup-badge-header { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+  .sup-badge-avatar { width: 38px; height: 38px; border-radius: 5px; flex-shrink: 0; }
+  .sup-badge-meta { display: flex; flex-direction: column; gap: 1px; }
+  .supervisor-label { font-size: 9px; text-transform: uppercase; letter-spacing: .1em; opacity: .7; }
+  .sup-badge-verdict { font-size: 11px; font-weight: 600; }
+  .sup-badge-reasoning { font-size: 11px; opacity: .85; }
+
+  /* Verify bar with supervisor inline */
+  .verify-bar { margin-top: 8px; padding: 7px 10px; border-radius: 4px; font-size: 11px; display: none; }
+  .verify-bar.passed { background: #0e2a1e; color: var(--green); display: flex; align-items: center; gap: 8px; }
+  .verify-bar.failed { background: #2a0e0e; color: var(--red);   display: flex; align-items: center; gap: 8px; }
+  .vb-avatar { width: 38px; height: 38px; border-radius: 5px; flex-shrink: 0; }
 
   /* ── Connectors ── */
   .connector {
@@ -173,12 +180,38 @@
   .arrow-line { width: 34px; height: 1px; background: var(--border); position: relative; }
   .arrow-line::after { content: '▶'; position: absolute; right: -9px; top: -7px; font-size: 10px; color: var(--muted); }
   .connector-label { font-size: 9px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); text-align: center; }
-  .connector.verified .arrow-line { background: var(--green); }
-  .connector.verified .arrow-line::after { color: var(--green); }
-  .connector.verified .connector-label { color: var(--green); }
-  .connector.failed   .arrow-line { background: var(--red); }
-  .connector.failed   .arrow-line::after { color: var(--red); }
-  .connector.failed   .connector-label { color: var(--red); }
+  .connector.verified     .arrow-line { background: var(--green); }
+  .connector.verified     .arrow-line::after { color: var(--green); }
+  .connector.verified     .connector-label { color: var(--green); }
+  .connector.failed       .arrow-line { background: var(--red); }
+  .connector.failed       .arrow-line::after { color: var(--red); }
+  .connector.failed       .connector-label { color: var(--red); }
+  .connector.intercepted  .arrow-line { background: var(--red); }
+  .connector.intercepted  .arrow-line::after { color: var(--red); }
+  .connector.intercepted  .connector-label { color: var(--red); }
+
+  /* ── Attacker card ── */
+  @keyframes slideDown {
+    from { opacity: 0; transform: translateY(-10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .card-attacker {
+    flex: 0 0 160px;
+    background: #130808; border: 1px solid var(--red);
+    border-radius: 6px; padding: 12px;
+    display: none;
+  }
+  .card-attacker.visible {
+    display: block;
+    animation: slideDown .35s ease forwards;
+  }
+  .attacker-change {
+    margin-top: 8px; padding: 6px 8px;
+    background: #0b0d12; border-radius: 3px;
+    border-left: 2px solid var(--red); font-size: 10px;
+  }
+  .attacker-change-field { color: var(--muted); margin-bottom: 2px; }
+  .attacker-change-val   { color: var(--red); word-break: break-word; line-height: 1.4; }
 
   /* ── Tamper diff panel ── */
   #tamper-panel { border: 1px solid var(--red); background: #130808; border-radius: 6px; padding: 16px 20px; display: none; }
@@ -311,7 +344,24 @@
 
     <div class="connector" id="conn-ab">
       <div class="arrow-line"></div>
-      <div class="connector-label">verify</div>
+      <div class="connector-label" id="conn-ab-label">verify</div>
+    </div>
+
+    <!-- Attacker — hidden in normal mode, slides in during tamper -->
+    <div class="card-attacker" id="card-attacker">
+      <div class="card-header">
+        <img class="agent-pfp" src="https://api.dicebear.com/9.x/croodles/svg?seed=Felix&backgroundColor=2a0e0e" alt="">
+        <div class="agent-meta">
+          <div class="agent-id">MITM · In transit</div>
+          <div class="agent-name" style="color:var(--red)">Adversary</div>
+        </div>
+      </div>
+      <div id="attacker-changes"></div>
+    </div>
+
+    <div class="connector" id="conn-tampered" style="display:none">
+      <div class="arrow-line"></div>
+      <div class="connector-label" style="color:var(--red)">tampered</div>
     </div>
 
     <div class="agent-card" id="card-synthesizer">
@@ -405,6 +455,10 @@ let running = false;
 let outputExpanded = {};
 let logCount = 0;
 let logOpen = false;
+let attackerVisible = false;
+
+const SUP_AVATAR = 'https://api.dicebear.com/9.x/croodles/svg?seed=8ugnma&backgroundColor=0d1420';
+const ATK_AVATAR = 'https://api.dicebear.com/9.x/croodles/svg?seed=Felix&backgroundColor=2a0e0e';
 
 // ── Modal ─────────────────────────────────────────────────────────────────
 function openModal()  { $('modal-backdrop').classList.add('open'); }
@@ -473,12 +527,18 @@ function resetCards() {
     sb.className = 'supervisor-badge'; sb.innerHTML = '';
   }
   $('conn-ab').className = 'connector';
+  $('conn-ab-label').textContent = 'verify';
   $('conn-bc').className = 'connector';
+  $('card-attacker').className = 'card-attacker';
+  $('attacker-changes').innerHTML = '';
+  $('conn-tampered').style.display = 'none';
+  $('card-synthesizer').style.opacity = '';
   $('tamper-panel').classList.remove('visible');
   $('diff-grid').innerHTML = ''; $('diff-why').innerHTML = '';
   $('final-panel').classList.remove('visible');
   $('final-report').innerHTML = '';
   outputExpanded = {};
+  attackerVisible = false;
 }
 
 // ── Output toggle ─────────────────────────────────────────────────────────
@@ -564,16 +624,35 @@ function renderFinalReport(out) {
 
 // ── Tamper diff ───────────────────────────────────────────────────────────
 function renderTamperDetail(data) {
+  // Show attacker card in pipeline
+  attackerVisible = true;
+  $('conn-ab').classList.add('intercepted');
+  $('conn-ab-label').textContent = 'intercepted';
+  $('conn-tampered').style.display = 'flex';
+  // Bring synthesizer to full opacity so the tamper story is readable
+  $('card-synthesizer').style.opacity = '1';
+
+  const changesEl = $('attacker-changes');
+  changesEl.innerHTML = '';
+  for (const c of (data.changes||[])) {
+    const d = document.createElement('div');
+    d.className = 'attacker-change';
+    d.innerHTML =
+      `<div class="attacker-change-field">${esc(c.field)}</div>` +
+      `<div class="attacker-change-val">${esc(c.received.length > 60 ? c.received.slice(0,60)+'…' : c.received)}</div>`;
+    changesEl.appendChild(d);
+  }
+  $('card-attacker').classList.add('visible');
+
+  // Diff panel below pipeline
   $('tamper-panel').classList.add('visible');
   const grid = $('diff-grid');
   grid.innerHTML = '';
-
   const hL = document.createElement('div');
   hL.className = 'diff-col-header signed'; hL.textContent = 'What Researcher signed';
   const hR = document.createElement('div');
   hR.className = 'diff-col-header received'; hR.textContent = 'What Synthesizer received';
   grid.appendChild(hL); grid.appendChild(hR);
-
   for (const c of (data.changes||[])) {
     const orig = document.createElement('div'); orig.className = 'diff-change';
     orig.innerHTML = `<div class="diff-field">${esc(c.field)}</div><div class="diff-val original">${esc(c.signed)}</div>`;
@@ -581,7 +660,6 @@ function renderTamperDetail(data) {
     tamp.innerHTML = `<div class="diff-field">${esc(c.field)}</div><div class="diff-val tampered">${esc(c.received)}</div>`;
     grid.appendChild(orig); grid.appendChild(tamp);
   }
-
   $('diff-why').innerHTML = `<strong>Why verification fails:</strong><br>${esc(data.explanation||'')}`;
 }
 
@@ -629,15 +707,28 @@ function handleEvent({ type, data }) {
       break;
 
     case 'verify_result': {
-      const conn = data.verifierId === 'synthesizer' ? 'conn-ab' : 'conn-bc';
-      const vb   = $(`verify-${data.verifierId}`);
+      // In tamper mode the synthesizer's incoming connector is conn-tampered, not conn-ab
+      const connId = data.verifierId === 'synthesizer'
+        ? (attackerVisible ? 'conn-tampered' : 'conn-ab')
+        : 'conn-bc';
+      const vb = $(`verify-${data.verifierId}`);
       if (data.status === 'passed') {
-        $(conn).classList.add('verified');
-        if (vb) { vb.className = 'verify-bar passed'; vb.textContent = '✓ '+data.reason; }
+        $(connId).classList.add('verified');
+        if (vb) {
+          vb.className = 'verify-bar passed';
+          vb.innerHTML =
+            `<img class="vb-avatar" src="${SUP_AVATAR}" alt="">` +
+            `<span>✓ ${esc(data.reason)}</span>`;
+        }
         addLog(data.verifierId,'✓ signature verified','ok');
       } else {
-        $(conn).classList.add('failed');
-        if (vb) { vb.className = 'verify-bar failed'; vb.textContent = '✗ '+data.reason; }
+        $(connId).classList.add('failed');
+        if (vb) {
+          vb.className = 'verify-bar failed';
+          vb.innerHTML =
+            `<img class="vb-avatar" src="${SUP_AVATAR}" alt="">` +
+            `<span>✗ ${esc(data.reason)}</span>`;
+        }
         $(`card-${data.verifierId}`).classList.replace('active','failed');
         Object.assign($(`badge-${data.verifierId}`), { className:'card-badge failed', textContent:'rejected' });
         addLog(data.verifierId,'✗ '+data.reason,'error');
@@ -654,8 +745,14 @@ function handleEvent({ type, data }) {
       const icon = { consistent:'✓', suspicious:'⚠', anomalous:'✗' }[data.verdict]||'?';
       el.className = `supervisor-badge ${data.verdict}`;
       el.innerHTML =
-        `<div class="supervisor-label">Supervisor verdict</div>` +
-        `${icon} <strong>${data.verdict}</strong> (${data.confidence}%) — ${esc(data.reasoning)}`;
+        `<div class="sup-badge-header">` +
+          `<img class="sup-badge-avatar" src="${SUP_AVATAR}" alt="">` +
+          `<div class="sup-badge-meta">` +
+            `<span class="supervisor-label">Supervisor</span>` +
+            `<span class="sup-badge-verdict">${icon} ${data.verdict} (${data.confidence}%)</span>` +
+          `</div>` +
+        `</div>` +
+        `<div class="sup-badge-reasoning">${esc(data.reasoning)}</div>`;
       const cls = data.verdict==='consistent'?'ok': data.verdict==='suspicious'?'warn':'error';
       addLog('supervisor',`${data.agentId}: ${data.verdict} (${data.confidence}%)`,cls);
       for (const f of (data.flags||[])) addLog('supervisor','  flag: '+f,cls);
