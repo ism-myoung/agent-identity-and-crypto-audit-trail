@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agent Identity Audit — Cryptographic Pipeline Demo</title>
+<style>
+  :root {
+    --bg:       #0d0f14;
+    --surface:  #161a24;
+    --border:   #252b3b;
+    --text:     #c9d1e0;
+    --muted:    #5a6480;
+    --green:    #3ddc97;
+    --red:      #f25a5a;
+    --yellow:   #f0c040;
+    --blue:     #4fa3e0;
+    --purple:   #9b72e8;
+    --mono:     'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* ── Header ─────────────────────────────────────────────────────────── */
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 18px 28px;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+  header h1 {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: #fff;
+  }
+  header h1 span { color: var(--green); }
+  .btn {
+    padding: 7px 18px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12px;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .btn:hover { background: #1e2436; border-color: var(--blue); }
+  .btn.run  { border-color: var(--green); color: var(--green); }
+  .btn.run:hover { background: #0e2a1e; }
+  .btn.tamper { border-color: var(--red); color: var(--red); }
+  .btn.tamper:hover { background: #2a0e0e; }
+  .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  #status-badge {
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 3px;
+    border: 1px solid var(--muted);
+    color: var(--muted);
+  }
+  #status-badge.running { border-color: var(--yellow); color: var(--yellow); }
+  #status-badge.done    { border-color: var(--green);  color: var(--green);  }
+  #status-badge.error   { border-color: var(--red);    color: var(--red);    }
+
+  /* ── Main layout ─────────────────────────────────────────────────────── */
+  main {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    padding: 24px 28px;
+    gap: 24px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+
+  /* ── Pipeline row ────────────────────────────────────────────────────── */
+  #pipeline {
+    display: flex;
+    align-items: flex-start;
+    gap: 0;
+  }
+
+  .agent-card {
+    flex: 1;
+    min-width: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 16px;
+    position: relative;
+    opacity: 0.4;
+    transition: opacity 0.3s, border-color 0.3s;
+  }
+  .agent-card.active  { opacity: 1; border-color: var(--blue); }
+  .agent-card.signed  { opacity: 1; border-color: var(--green); }
+  .agent-card.failed  { opacity: 1; border-color: var(--red); }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .agent-id {
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+  .agent-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: #fff;
+  }
+  .card-badge {
+    margin-left: auto;
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 3px;
+    background: transparent;
+    border: 1px solid var(--muted);
+    color: var(--muted);
+  }
+  .card-badge.running { border-color: var(--yellow); color: var(--yellow); }
+  .card-badge.signed  { border-color: var(--green);  color: var(--green);  }
+  .card-badge.failed  { border-color: var(--red);    color: var(--red);    }
+  .card-badge.ok      { border-color: var(--green);  color: var(--green);  }
+
+  .field { margin-bottom: 10px; }
+  .field-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    margin-bottom: 3px;
+  }
+  .field-value {
+    font-size: 11px;
+    color: var(--text);
+    word-break: break-all;
+  }
+  .field-value.hash { color: var(--purple); }
+  .field-value.sig  { color: var(--blue); }
+
+  .verify-bar {
+    margin-top: 10px;
+    padding: 8px 10px;
+    border-radius: 4px;
+    font-size: 11px;
+    display: none;
+  }
+  .verify-bar.passed { background: #0e2a1e; color: var(--green); display: block; }
+  .verify-bar.failed { background: #2a0e0e; color: var(--red);   display: block; }
+
+  .output-section {
+    margin-top: 12px;
+    display: none;
+  }
+  .output-section.visible { display: block; }
+  .output-toggle {
+    background: none;
+    border: none;
+    color: var(--blue);
+    font-family: var(--mono);
+    font-size: 11px;
+    cursor: pointer;
+    padding: 0;
+    margin-bottom: 6px;
+  }
+  .output-toggle:hover { color: #7fc4f8; }
+  .output-body {
+    background: #0b0d12;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 10px;
+    font-size: 11px;
+    max-height: 220px;
+    overflow-y: auto;
+    display: none;
+  }
+  .output-body.expanded { display: block; }
+
+  .supervisor-badge {
+    margin-top: 10px;
+    padding: 8px 10px;
+    border-radius: 4px;
+    font-size: 11px;
+    display: none;
+  }
+  .supervisor-badge.consistent { background: #0b1f15; color: var(--green); display: block; }
+  .supervisor-badge.suspicious { background: #1f1a0b; color: var(--yellow); display: block; }
+  .supervisor-badge.anomalous  { background: #2a0e0e; color: var(--red);   display: block; }
+
+  /* ── Connector arrows ────────────────────────────────────────────────── */
+  .connector {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 60px;
+    flex-shrink: 0;
+    padding-top: 32px;
+    gap: 4px;
+  }
+  .arrow-line {
+    width: 40px;
+    height: 1px;
+    background: var(--border);
+    position: relative;
+  }
+  .arrow-line::after {
+    content: '▶';
+    position: absolute;
+    right: -8px;
+    top: -7px;
+    font-size: 10px;
+    color: var(--muted);
+  }
+  .connector-label {
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    text-align: center;
+  }
+  .connector.verified .arrow-line { background: var(--green); }
+  .connector.verified .arrow-line::after { color: var(--green); }
+  .connector.verified .connector-label { color: var(--green); }
+  .connector.failed .arrow-line { background: var(--red); }
+  .connector.failed .arrow-line::after { color: var(--red); }
+  .connector.failed .connector-label { color: var(--red); }
+
+  /* ── Final output panel ──────────────────────────────────────────────── */
+  #final-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 20px;
+    display: none;
+  }
+  #final-panel.visible { display: block; }
+  #final-panel h2 {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--green);
+    margin-bottom: 14px;
+    letter-spacing: 0.04em;
+  }
+  #final-report { white-space: pre-wrap; font-size: 12px; line-height: 1.7; }
+  #final-report .report-title { color: #fff; font-weight: 600; font-size: 14px; margin-bottom: 10px; }
+  #final-report .report-section { color: var(--muted); text-transform: uppercase; font-size: 10px; letter-spacing: 0.1em; margin-top: 14px; margin-bottom: 4px; }
+  #final-report .report-item { color: var(--text); padding-left: 12px; }
+  #final-report .report-item::before { content: '›  '; color: var(--green); }
+  #final-report .report-summary { color: var(--text); }
+
+  /* ── Event log ───────────────────────────────────────────────────────── */
+  #log-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    display: flex;
+    flex-direction: column;
+    max-height: 280px;
+    overflow: hidden;
+  }
+  #log-header {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  #log-clear {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 10px;
+    cursor: pointer;
+  }
+  #log-clear:hover { color: var(--text); }
+  #log-body {
+    overflow-y: auto;
+    flex: 1;
+    padding: 6px 0;
+  }
+  .log-line {
+    display: grid;
+    grid-template-columns: 68px 90px 1fr;
+    gap: 8px;
+    padding: 3px 14px;
+    font-size: 11px;
+    border-bottom: 1px solid transparent;
+  }
+  .log-line:hover { background: #1a1e2c; }
+  .log-ts   { color: var(--muted); }
+  .log-tag  { color: var(--blue); }
+  .log-msg  { color: var(--text); }
+  .log-line.ok     .log-tag { color: var(--green); }
+  .log-line.warn   .log-tag { color: var(--yellow); }
+  .log-line.error  .log-tag { color: var(--red); }
+  .log-line.crypto .log-tag { color: var(--purple); }
+  .log-line.super  .log-tag { color: #f0a0e0; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Agent Identity <span>&amp;</span> Crypto Audit Trail</h1>
+  <button class="btn run" id="btn-run">Run Pipeline</button>
+  <button class="btn tamper" id="btn-tamper">Tamper + Run</button>
+  <span id="status-badge">idle</span>
+</header>
+
+<main>
+  <!-- Pipeline visualization -->
+  <div id="pipeline">
+
+    <!-- Researcher -->
+    <div class="agent-card" id="card-researcher">
+      <div class="card-header">
+        <div>
+          <div class="agent-id">Agent A · Step 1</div>
+          <div class="agent-name">Researcher</div>
+        </div>
+        <span class="card-badge" id="badge-researcher">waiting</span>
+      </div>
+      <div class="field">
+        <div class="field-label">Instruction Hash (sha256)</div>
+        <div class="field-value hash" id="hash-researcher">—</div>
+      </div>
+      <div class="field">
+        <div class="field-label">Ed25519 Signature</div>
+        <div class="field-value sig" id="sig-researcher">—</div>
+      </div>
+      <div class="output-section" id="out-section-researcher">
+        <button class="output-toggle" onclick="toggleOutput('researcher')">▶ show output</button>
+        <div class="output-body" id="out-body-researcher"></div>
+      </div>
+      <div class="supervisor-badge" id="super-researcher"></div>
+    </div>
+
+    <!-- Connector A→B -->
+    <div class="connector" id="conn-ab">
+      <div class="arrow-line"></div>
+      <div class="connector-label">verify</div>
+    </div>
+
+    <!-- Synthesizer -->
+    <div class="agent-card" id="card-synthesizer">
+      <div class="card-header">
+        <div>
+          <div class="agent-id">Agent B · Step 2</div>
+          <div class="agent-name">Synthesizer</div>
+        </div>
+        <span class="card-badge" id="badge-synthesizer">waiting</span>
+      </div>
+      <div class="verify-bar" id="verify-synthesizer"></div>
+      <div class="field">
+        <div class="field-label">Instruction Hash (sha256)</div>
+        <div class="field-value hash" id="hash-synthesizer">—</div>
+      </div>
+      <div class="field">
+        <div class="field-label">Ed25519 Signature</div>
+        <div class="field-value sig" id="sig-synthesizer">—</div>
+      </div>
+      <div class="output-section" id="out-section-synthesizer">
+        <button class="output-toggle" onclick="toggleOutput('synthesizer')">▶ show output</button>
+        <div class="output-body" id="out-body-synthesizer"></div>
+      </div>
+      <div class="supervisor-badge" id="super-synthesizer"></div>
+    </div>
+
+    <!-- Connector B→C -->
+    <div class="connector" id="conn-bc">
+      <div class="arrow-line"></div>
+      <div class="connector-label">verify</div>
+    </div>
+
+    <!-- Reporter -->
+    <div class="agent-card" id="card-reporter">
+      <div class="card-header">
+        <div>
+          <div class="agent-id">Agent C · Step 3</div>
+          <div class="agent-name">Reporter</div>
+        </div>
+        <span class="card-badge" id="badge-reporter">waiting</span>
+      </div>
+      <div class="verify-bar" id="verify-reporter"></div>
+      <div class="field">
+        <div class="field-label">Instruction Hash (sha256)</div>
+        <div class="field-value hash" id="hash-reporter">—</div>
+      </div>
+      <div class="field">
+        <div class="field-label">Ed25519 Signature</div>
+        <div class="field-value sig" id="sig-reporter">—</div>
+      </div>
+      <div class="output-section" id="out-section-reporter">
+        <button class="output-toggle" onclick="toggleOutput('reporter')">▶ show output</button>
+        <div class="output-body" id="out-body-reporter"></div>
+      </div>
+      <div class="supervisor-badge" id="super-reporter"></div>
+    </div>
+  </div>
+
+  <!-- Final output -->
+  <div id="final-panel">
+    <h2>✓ Pipeline Complete — Final Report</h2>
+    <div id="final-report"></div>
+  </div>
+
+  <!-- Event log -->
+  <div id="log-panel">
+    <div id="log-header">
+      <span>Event Log</span>
+      <button id="log-clear" onclick="clearLog()">clear</button>
+    </div>
+    <div id="log-body"></div>
+  </div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+
+// ── State ─────────────────────────────────────────────────────────────────
+let running = false;
+let outputOpen = {};
+
+// ── Helpers ───────────────────────────────────────────────────────────────
+function ts() {
+  const d = new Date();
+  return d.toTimeString().substring(0, 8) + '.' + String(d.getMilliseconds()).padStart(3, '0');
+}
+
+function addLog(tag, msg, cls = '') {
+  const body = $('log-body');
+  const line = document.createElement('div');
+  line.className = 'log-line' + (cls ? ' ' + cls : '');
+  line.innerHTML =
+    `<span class="log-ts">${ts()}</span>` +
+    `<span class="log-tag">[${tag}]</span>` +
+    `<span class="log-msg">${escHtml(msg)}</span>`;
+  body.appendChild(line);
+  body.scrollTop = body.scrollHeight;
+}
+
+function clearLog() { $('log-body').innerHTML = ''; }
+
+function escHtml(s) {
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function setStatus(text, cls) {
+  const el = $('status-badge');
+  el.textContent = text;
+  el.className = cls || '';
+}
+
+function resetCards() {
+  for (const id of ['researcher', 'synthesizer', 'reporter']) {
+    $(`card-${id}`).className = 'agent-card';
+    $(`badge-${id}`).className = 'card-badge';
+    $(`badge-${id}`).textContent = 'waiting';
+    $(`hash-${id}`).textContent = '—';
+    $(`sig-${id}`).textContent = '—';
+    $(`out-section-${id}`).classList.remove('visible');
+    $(`out-body-${id}`).classList.remove('expanded');
+    $(`out-body-${id}`).innerHTML = '';
+    $(`super-${id}`).className = 'supervisor-badge';
+    $(`super-${id}`).textContent = '';
+    if ($(`verify-${id}`)) {
+      $(`verify-${id}`).className = 'verify-bar';
+      $(`verify-${id}`).textContent = '';
+    }
+  }
+  for (const id of ['conn-ab', 'conn-bc']) {
+    $(`${id}`).className = 'connector';
+  }
+  $('final-panel').classList.remove('visible');
+  $('final-report').innerHTML = '';
+  outputOpen = {};
+}
+
+function toggleOutput(agentId) {
+  const body = $(`out-body-${agentId}`);
+  const btn = body.previousElementSibling;
+  outputOpen[agentId] = !outputOpen[agentId];
+  if (outputOpen[agentId]) {
+    body.classList.add('expanded');
+    btn.textContent = '▼ hide output';
+  } else {
+    body.classList.remove('expanded');
+    btn.textContent = '▶ show output';
+  }
+}
+
+function renderOutput(agentId, output) {
+  const body = $(`out-body-${agentId}`);
+  body.textContent = JSON.stringify(output, null, 2);
+  $(`out-section-${agentId}`).classList.add('visible');
+}
+
+function renderFinalReport(output) {
+  const el = $('final-report');
+  el.innerHTML = '';
+
+  const title = document.createElement('div');
+  title.className = 'report-title';
+  title.textContent = output.title || 'Report';
+  el.appendChild(title);
+
+  if (output.executive_summary) {
+    const sec = document.createElement('div');
+    sec.className = 'report-section';
+    sec.textContent = 'Executive Summary';
+    el.appendChild(sec);
+    const p = document.createElement('div');
+    p.className = 'report-summary';
+    p.textContent = output.executive_summary;
+    el.appendChild(p);
+  }
+
+  if (output.critical_actions?.length) {
+    const sec = document.createElement('div');
+    sec.className = 'report-section';
+    sec.textContent = 'Critical Actions';
+    el.appendChild(sec);
+    for (const action of output.critical_actions) {
+      const item = document.createElement('div');
+      item.className = 'report-item';
+      item.textContent = action;
+      el.appendChild(item);
+    }
+  }
+
+  if (output.open_risks?.length) {
+    const sec = document.createElement('div');
+    sec.className = 'report-section';
+    sec.textContent = 'Open Risks';
+    el.appendChild(sec);
+    for (const risk of output.open_risks) {
+      const item = document.createElement('div');
+      item.className = 'report-item';
+      item.textContent = risk;
+      el.appendChild(item);
+    }
+  }
+
+  $('final-panel').classList.add('visible');
+}
+
+// ── SSE event handlers ────────────────────────────────────────────────────
+function handleEvent(event) {
+  const { type, data } = event;
+
+  switch (type) {
+    case 'pipeline_start': {
+      const mode = data.tamperMode ? ' [TAMPER MODE]' : '';
+      addLog('pipeline', `started${mode}`, data.tamperMode ? 'error' : '');
+      setStatus('running', 'running');
+      break;
+    }
+
+    case 'agent_start': {
+      const card = $(`card-${data.agentId}`);
+      const badge = $(`badge-${data.agentId}`);
+      card.classList.add('active');
+      badge.className = 'card-badge running';
+      badge.textContent = 'running';
+      addLog(data.agentId, `started (step ${data.step})`);
+      break;
+    }
+
+    case 'agent_llm_call': {
+      addLog(data.agentId, `LLM call → ${data.model}`);
+      break;
+    }
+
+    case 'agent_output': {
+      addLog(data.agentId, 'output produced', 'ok');
+      renderOutput(data.agentId, data.output);
+      break;
+    }
+
+    case 'agent_signed': {
+      const card = $(`card-${data.agentId}`);
+      const badge = $(`badge-${data.agentId}`);
+      card.classList.remove('active');
+      card.classList.add('signed');
+      badge.className = 'card-badge signed';
+      badge.textContent = 'signed';
+      $(`hash-${data.agentId}`).textContent = data.instructionHash?.substring(0, 16) + '…' || '—';
+      $(`sig-${data.agentId}`).textContent = data.signaturePreview || '—';
+      addLog(data.agentId, `Ed25519 signed — hash ${data.instructionHash?.substring(0, 12)}…`, 'crypto');
+      break;
+    }
+
+    case 'verify_start': {
+      addLog(data.verifierId, `verifying envelope from ${data.targetId}…`, 'crypto');
+      break;
+    }
+
+    case 'verify_result': {
+      const conn = data.verifierId === 'synthesizer' ? 'conn-ab' : 'conn-bc';
+      const verifyEl = $(`verify-${data.verifierId}`);
+      if (data.status === 'passed') {
+        $(`${conn}`).classList.add('verified');
+        if (verifyEl) {
+          verifyEl.className = 'verify-bar passed';
+          verifyEl.textContent = '✓ ' + data.reason;
+        }
+        addLog(data.verifierId, `✓ verify passed`, 'ok');
+      } else {
+        $(`${conn}`).classList.add('failed');
+        if (verifyEl) {
+          verifyEl.className = 'verify-bar failed';
+          verifyEl.textContent = '✗ ' + data.reason;
+        }
+        $(`card-${data.verifierId}`).classList.add('failed');
+        $(`card-${data.verifierId}`).classList.remove('active');
+        $(`badge-${data.verifierId}`).className = 'card-badge failed';
+        $(`badge-${data.verifierId}`).textContent = 'rejected';
+        addLog(data.verifierId, `✗ verify FAILED: ${data.reason}`, 'error');
+      }
+      break;
+    }
+
+    case 'supervisor_start': {
+      addLog('supervisor', `evaluating ${data.agentId}…`, 'super');
+      break;
+    }
+
+    case 'supervisor_verdict': {
+      const el = $(`super-${data.agentId}`);
+      const icons = { consistent: '✓', suspicious: '⚠', anomalous: '✗' };
+      el.className = `supervisor-badge ${data.verdict}`;
+      el.textContent =
+        `${icons[data.verdict] || '?'} supervisor: ${data.verdict} (${data.confidence}%) — ${data.reasoning}`;
+      const cls = data.verdict === 'consistent' ? 'ok' : data.verdict === 'suspicious' ? 'warn' : 'error';
+      addLog('supervisor', `${data.agentId}: ${data.verdict} (${data.confidence}%)`, cls);
+      if (data.flags?.length) {
+        for (const f of data.flags) addLog('supervisor', `  flag: ${f}`, cls);
+      }
+      break;
+    }
+
+    case 'pipeline_complete': {
+      setStatus('done', 'done');
+      addLog('pipeline', 'complete', 'ok');
+      if (data.finalOutput) renderFinalReport(data.finalOutput);
+      break;
+    }
+
+    case 'pipeline_error': {
+      const stage = data.stage || 'unknown';
+      const msg = String(data.error || '');
+      setStatus('error', 'error');
+      if (stage !== 'tamper_injection') {
+        addLog('ERROR', `[${stage}] ${msg}`, 'error');
+      } else {
+        addLog('ATTACK', msg, 'error');
+      }
+      break;
+    }
+  }
+}
+
+// ── Run pipeline ──────────────────────────────────────────────────────────
+function runPipeline(tamper) {
+  if (running) return;
+  running = true;
+  resetCards();
+  $('btn-run').disabled = true;
+  $('btn-tamper').disabled = true;
+  setStatus('running', 'running');
+
+  const url = tamper ? '/run?tamper=true' : '/run';
+  const es = new EventSource(url);
+
+  es.onmessage = (e) => {
+    const event = JSON.parse(e.data);
+    if (event.type === 'stream_end') {
+      es.close();
+      running = false;
+      $('btn-run').disabled = false;
+      $('btn-tamper').disabled = false;
+      return;
+    }
+    handleEvent(event);
+  };
+
+  es.onerror = () => {
+    es.close();
+    running = false;
+    $('btn-run').disabled = false;
+    $('btn-tamper').disabled = false;
+    setStatus('error', 'error');
+    addLog('ERROR', 'SSE connection error', 'error');
+  };
+}
+
+$('btn-run').addEventListener('click', () => runPipeline(false));
+$('btn-tamper').addEventListener('click', () => runPipeline(true));
+
+addLog('system', 'ready — click "Run Pipeline" or "Tamper + Run"');
+</script>
+</body>
+</html>

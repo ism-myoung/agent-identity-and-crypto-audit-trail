@@ -1,0 +1,22 @@
+{
+  "name": "agent-id-audit",
+  "version": "1.0.0",
+  "description": "Cryptographic agent identity & audit trail pipeline demo",
+  "main": "dist/server.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "dev": "ts-node src/server.ts"
+  },
+  "dependencies": {
+    "dotenv": "^17.4.1",
+    "express": "^4.19.0",
+    "openai": "^4.68.0"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.21",
+    "@types/node": "^22.0.0",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.6.0"
+  }
+}
